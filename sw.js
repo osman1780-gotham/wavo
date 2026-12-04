@@ -21,3 +21,25 @@ self.addEventListener('notificationclick', function(e){
     return self.clients.openWindow((e.notification.data && e.notification.data.url) || './index.html');
   }));
 });
+
+/* offline shell: network-first for pages, cache-first with background refresh for assets */
+var CACHE='wavo-shell-v1';
+self.addEventListener('fetch', function(e){
+  var req=e.request;
+  if(req.method!=='GET')return;
+  var u;try{u=new URL(req.url)}catch(x){return}
+  if(u.origin!==location.origin)return;
+  if(u.pathname.indexOf('/wavo/')<0)return;
+  var isDoc=(req.mode==='navigate')||/\.html?$/.test(u.pathname);
+  e.respondWith(caches.open(CACHE).then(function(c){
+    if(isDoc){
+      return fetch(req).then(function(r){try{c.put(req,r.clone())}catch(x){}return r}).catch(function(){
+        return c.match(req,{ignoreSearch:true}).then(function(h){return h||c.match('./index.html')});
+      });
+    }
+    return c.match(req,{ignoreSearch:true}).then(function(hit){
+      var net=fetch(req).then(function(r){try{c.put(req,r.clone())}catch(x){}return r}).catch(function(){return hit});
+      return hit||net;
+    });
+  }));
+});
