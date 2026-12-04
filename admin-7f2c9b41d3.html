@@ -59,6 +59,11 @@ td.em{direction:ltr;text-align:left;color:#8696a0}
       <div class="stat"><b id="sMsg">0</b><span>رسائل مبعوتة</span></div>
     </div>
     <div class="bar"><button id="rf" class="pri" type="button">تحديث</button><button id="out" type="button">خروج</button></div>
+    <h2 style="margin:22px 0 8px;font-size:16px;color:#25d366;text-align:right">المحادثات <span style="font-size:11px;color:#8696a0;font-weight:400">(أرقام وإحصاءات بس، مفيش نص رسائل)</span></h2>
+    <div class="tbl"><table>
+      <thead><tr><th>الطرف الأول</th><th>الطرف التاني</th><th>عدد الرسائل</th><th>آخر رسالة</th></tr></thead>
+      <tbody id="tb2"><tr><td colspan="4" class="empty">جاري التحميل...</td></tr></tbody>
+    </table></div>
     <div class="tbl"><table>
       <thead><tr><th>الاسم</th><th>الموبايل</th><th>الحالة</th><th>رسائل</th><th>سجّل</th><th>آخر ظهور</th><th>إجراءات</th></tr></thead>
       <tbody id="tb"><tr><td colspan="7" class="empty">جاري التحميل...</td></tr></tbody>
@@ -94,6 +99,18 @@ function load(){
    if(String(e.message)==='rpc'){$('login').style.display='block';$('panel').style.display='none';say('الحساب ده مش أدمن')}
  });
 }
+function loadPairs(){
+ GA.rpc('c_admin_pairs').then(function(rows){
+   rows=rows||[];
+   var h='';
+   rows.forEach(function(r){
+     h+='<tr><td class="em">'+(r.a_phone?("+"+r.a_phone):"-")+'<div style="color:#8696a0;font-size:11px;direction:rtl">'+esc(r.a_name||'')+'</div></td>'
+       +'<td class="em">'+(r.b_phone?("+"+r.b_phone):"-")+'<div style="color:#8696a0;font-size:11px;direction:rtl">'+esc(r.b_name||'')+'</div></td>'
+       +'<td>'+Number(r.msgs||0)+'</td><td>'+esc(dt(r.last_at))+'</td></tr>';
+   });
+   $('tb2').innerHTML=h||'<tr><td colspan="4" class="empty">مفيش محادثات لسه</td></tr>';
+ }).catch(function(){ $('tb2').innerHTML='<tr><td colspan="4" class="empty">مش قادر أجيب المحادثات</td></tr>' });
+}
 function draw(rows){
  rows=rows||[];
  $('login').style.display='none';$('panel').style.display='block';
@@ -114,6 +131,7 @@ function draw(rows){
  });
  $('sAll').textContent=all;$('sPend').textContent=pend;$('sBan').textContent=ban;$('sMsg').textContent=msg;
  $('tb').innerHTML=h||'<tr><td colspan="7" class="empty">مفيش مستخدمين لسه</td></tr>';
+ loadPairs();
  [].forEach.call($('tb').querySelectorAll('button'),function(b){
    b.onclick=function(){
      var a=b.getAttribute('data-a'),id=b.getAttribute('data-id');
