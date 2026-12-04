@@ -91,6 +91,16 @@ input,textarea{font-family:inherit}
 .bub .meta{display:flex;align-items:center;gap:4px;justify-content:flex-end;font-size:10px;color:var(--dim);margin-top:3px}
 .bub .meta .tk{color:var(--dim);letter-spacing:-1px}
 .bub .meta .tk.read{color:#53bdeb}
+#recbar{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--field);border-top:1px solid var(--fieldb)}
+#recbar.hide{display:none}
+#recbar .rdot{width:9px;height:9px;border-radius:50%;background:#ff4d4d;flex:0 0 auto;animation:recpulse 1s ease-in-out infinite}
+@keyframes recpulse{50%{opacity:.3}}
+#recbar .rt{font-size:13px;font-variant-numeric:tabular-nums;min-width:40px;text-align:center;color:var(--txt);flex:0 0 auto}
+#recwave{flex:1 1 auto;height:34px;min-width:30px;display:block}
+#recbar button{width:40px;height:40px;border-radius:50%;border:1px solid var(--fieldb);background:transparent;color:var(--txt);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+#recbar button svg.i{width:19px;height:19px}
+#recbar #recx{color:#ff6b6b;border-color:rgba(255,107,107,.45)}
+#recbar #recsend{background:var(--accent);color:#0b141a;border-color:var(--accent)}
 .bub.pend{opacity:.65}
 .composer{display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
 .composer textarea{flex:1 1 auto;min-height:42px;max-height:120px;padding:10px 12px;font-size:16px;color:var(--txt);background:var(--field);border:1px solid var(--fieldb);border-radius:12px;resize:none;line-height:1.4}
@@ -197,6 +207,13 @@ svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke
         <button id="send" type="button">إرسال</button>
         <input id="file" type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.txt,.csv" style="display:none">
       </div>
+      <div id="recbar" class="hide">
+        <button id="recx" type="button" data-ic="trash" title="إلغاء التسجيل"></button>
+        <span class="rdot"></span>
+        <span id="rectime" class="rt">0:00</span>
+        <canvas id="recwave"></canvas>
+        <button id="recsend" type="button" data-ic="send" title="إرسال التسجيل"></button>
+      </div>
     </div>
   </main>
 </div>
@@ -231,6 +248,8 @@ function ic(n){
   tick:'<polyline points="20 6 9 17 4 12"/>',
   ticks:'<polyline points="17 6 7 16 3 12"/><polyline points="22 7 13 16 11 14"/>',
   clock:'<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>',
+  send:'<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2" fill="currentColor" stroke="none"/>',
+  trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
   belloff:'<path d="M18 8a6 6 0 0 0-9.3-5"/><path d="M6 8c0 7-3 9-3 9h13"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/><line x1="2" y1="2" x2="22" y2="22"/>'
  };
  return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(d[n]||'')+'</svg>';
@@ -257,6 +276,7 @@ function closeLb(fromPop){
  LB.pushed=false;
 }
 function closeChat(){
+ try{if(RECV.mr)recStop(false)}catch(e){}
  document.body.classList.remove('open');
  $('conv').classList.add('hide');$('empty').classList.remove('hide');
  S.peer=null;S.chatPushed=false;renderThreads();
@@ -742,29 +762,103 @@ $('file').onchange=function(){
  if(isImg){compressImage(f).then(function(g){sendMedia(g,'img',null)})}
  else{sendMedia(f,'file',null)}
 };
-var REC=null;
-$('mic').onclick=function(){
+var RECV={mr:null,st:null,ch:null,t0:0,timer:0,raf:0,ac:null,an:null,buf:null,lv:[],send:false};
+function recUI(on){
+ var c=document.querySelector('.composer');
+ if(on){$('recbar').classList.remove('hide');if(c)c.classList.add('hide')}
+ else{$('recbar').classList.add('hide');if(c)c.classList.remove('hide')}
+}
+function recDraw(){
+ var cv=$('recwave');if(!cv)return;
+ var cx=cv.getContext('2d');
+ var dpr=window.devicePixelRatio||1,w=cv.clientWidth||200,h=cv.clientHeight||34;
+ if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,w,h);
+ var lv=RECV.lv,n=42,bw=Math.max(2,Math.min(4,(w/n)-1.6)),gap=(w-bw*n)/Math.max(1,n-1);
+ var col=(getComputedStyle(document.body).getPropertyValue('--accent')||'#25d366').trim()||'#25d366';
+ cx.fillStyle=col;
+ for(var i=0;i<lv.length;i++){
+  var bh=Math.max(2,lv[i]*h),x=i*(bw+gap),y=(h-bh)/2;
+  cx.globalAlpha=0.3+0.7*(i/Math.max(1,lv.length-1));
+  cx.fillRect(x,y,bw,bh);
+ }
+ cx.globalAlpha=1;
+}
+function recViz(st){
+ try{
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  RECV.ac=new AC();
+  var src=RECV.ac.createMediaStreamSource(st);
+  RECV.an=RECV.ac.createAnalyser();
+  RECV.an.fftSize=512;RECV.an.smoothingTimeConstant=0.72;
+  src.connect(RECV.an);
+  RECV.buf=new Uint8Array(RECV.an.fftSize);
+  RECV.lv=[];
+  var frame=function(){
+   if(!RECV.an)return;
+   RECV.an.getByteTimeDomainData(RECV.buf);
+   var sum=0,b=RECV.buf;
+   for(var i=0;i<b.length;i++){var v=(b[i]-128)/128;sum+=v*v}
+   var rms=Math.sqrt(sum/b.length);
+   var lvl=Math.min(1,Math.max(0.03,rms*3.4));
+   RECV.lv.push(lvl);
+   while(RECV.lv.length>42)RECV.lv.shift();
+   recDraw();
+   RECV.raf=requestAnimationFrame(frame);
+  };
+  frame();
+ }catch(e){/* no visualiser, recording still works */}
+}
+function recTick(){
+ RECV.timer=setInterval(function(){
+  var s=Math.floor((Date.now()-RECV.t0)/1000);
+  var t=$('rectime');if(t)t.textContent=fmtDur(s);
+ },200);
+}
+function recStart(){
  if(!S.peer)return;
- if(REC){try{REC.stop()}catch(e){}return}
+ if(RECV.mr)return;
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){alert('التسجيل مش مدعوم في المتصفح ده');return}
  navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
   var mts=['audio/mp4','audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'],mt='';
   for(var i=0;i<mts.length;i++){try{if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(mts[i])){mt=mts[i];break}}catch(e){}}
-  var mr=mt?new MediaRecorder(st,{mimeType:mt}):new MediaRecorder(st),ch=[],t0=Date.now();
-  mr.ondataavailable=function(e){if(e.data&&e.data.size)ch.push(e.data)};
-  mr.onstop=function(){
-   st.getTracks().forEach(function(t){t.stop()});
-   REC=null;$('mic').classList.remove('rec');
-   var dur=Math.max(1,Math.round((Date.now()-t0)/1000));
-   var vt=mr.mimeType||mt||'audio/webm';
-   var b=new Blob(ch,{type:vt});
-   if(b.size<800)return;
-   var fn=(vt.indexOf('mp4')>=0||vt.indexOf('aac')>=0)?'voice.m4a':'voice.webm';
-   sendMedia(new File([b],fn,{type:vt}),'voice',dur);
-  };
-  REC=mr;mr.start();$('mic').classList.add('rec');
+  var mr=mt?new MediaRecorder(st,{mimeType:mt}):new MediaRecorder(st);
+  RECV.st=st;RECV.mr=mr;RECV.ch=[];RECV.t0=Date.now();RECV.send=false;RECV.lv=[];
+  mr.ondataavailable=function(e){if(e.data&&e.data.size)RECV.ch.push(e.data)};
+  mr.onstop=recFinish;
+  mr.start();
+  recUI(true);recTick();recViz(st);
+  $('mic').classList.add('rec');
  }).catch(function(){alert('مش قادر أوصل للمايك')});
-};
+}
+function recStop(send){
+ if(!RECV.mr)return;
+ RECV.send=!!send;
+ try{RECV.mr.stop()}catch(e){recFinish()}
+}
+function recFinish(){
+ if(RECV.raf){cancelAnimationFrame(RECV.raf);RECV.raf=0}
+ if(RECV.timer){clearInterval(RECV.timer);RECV.timer=0}
+ try{if(RECV.ac&&RECV.ac.close)RECV.ac.close()}catch(e){}
+ RECV.ac=null;RECV.an=null;RECV.buf=null;
+ try{if(RECV.st)RECV.st.getTracks().forEach(function(t){t.stop()})}catch(e){}
+ RECV.st=null;
+ recUI(false);
+ $('mic').classList.remove('rec');
+ var mr=RECV.mr,ch=RECV.ch||[],t0=RECV.t0,send=RECV.send;
+ RECV.mr=null;RECV.ch=null;RECV.lv=[];
+ if(!mr)return;
+ var dur=Math.max(1,Math.round((Date.now()-t0)/1000));
+ var vt=mr.mimeType||'audio/webm';
+ var b=new Blob(ch,{type:vt});
+ if(!send||b.size<800)return;
+ var fn=(vt.indexOf('mp4')>=0||vt.indexOf('aac')>=0)?'voice.m4a':'voice.webm';
+ sendMedia(new File([b],fn,{type:vt}),'voice',dur);
+}
+$('mic').onclick=recStart;
+$('recx').onclick=function(){recStop(false)};
+$('recsend').onclick=function(){recStop(true)};
 
 $('lbx').onclick=function(){closeLb(false)};
 $('lbd').onclick=function(){
