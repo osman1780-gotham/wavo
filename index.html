@@ -631,7 +631,7 @@ function renderRows(rows){
    if(k&&m.kind!=='notice')S.map[k]=m;
    order.push(n);
  });
- [].forEach.call(box.children.slice(),function(n){
+ [].forEach.call([].slice.call(box.children),function(n){
    if(n.hasAttribute('data-tmp')){
      var txt=n.getAttribute('data-tmp');
      if(rows.some(function(m){return m.from_me&&m.kind!=='notice'&&m.body===txt}))n.remove();
