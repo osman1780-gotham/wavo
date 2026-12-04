@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b141a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wavo">
+<title>Wavo</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+ --bg:#0b141a;--card:#111b21;--line:#22303a;--accent:#00a884;--accent2:#25d366;
+ --dim:#8696a0;--txt:#e9edef;--inb:#202c33;--inbb:#2a3942;--out:#005c4b;--outb:#025144;
+ --av:#2a3942;--avb:#3b4a54;--logo1:#25d366;--logo2:#00a884;--field:#202c33;--fieldb:#2a3942;
+}
+html,body{height:100%}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--txt);-webkit-text-size-adjust:100%;overflow:hidden}
+.hide{display:none!important}
+button{font-family:inherit;cursor:pointer;touch-action:manipulation}
+input,textarea{font-family:inherit}
+.center{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:100%;padding:20px;text-align:center;color:var(--dim)}
+.brand{text-align:center;padding:26px 0 14px}
+.brand .logo{width:58px;height:58px;border-radius:18px;background:linear-gradient(160deg,var(--logo1),var(--logo2));color:#0b141a;font:800 32px/58px Tahoma,Arial,sans-serif;margin:0 auto 10px;text-align:center}
+.brand h1{margin:0;font-size:26px;color:var(--txt);letter-spacing:1px;direction:ltr}
+.brand small{display:block;font-size:12px;color:var(--dim);margin-top:4px}
+.box{width:100%;max-width:380px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;height:40px;font-size:15px;font-weight:700;color:var(--txt);background:var(--field);border:1px solid var(--fieldb);border-radius:12px}
+.tabs button.on{background:var(--accent);color:#0b141a;border-color:var(--accent)}
+.box input{width:100%;height:46px;margin:6px 0;padding:0 12px;font-size:16px;color:var(--txt);background:var(--field);border:1px solid var(--fieldb);border-radius:12px}
+.box input:focus{outline:none;border-color:var(--accent)}
+.box input[dir=ltr]{direction:ltr;text-align:left}
+#go{width:100%;height:48px;margin-top:8px;font-size:17px;font-weight:700;background:var(--accent);color:#0b141a;border:1px solid var(--accent);border-radius:12px}
+#go:disabled{opacity:.6}
+#err{min-height:20px;margin-top:10px;font-size:13px;color:#ff6b6b;text-align:center}
+.ok{color:#6ee7a0!important}
+#pend h2{font-size:19px;color:var(--accent2);margin:4px 0 10px}
+#pend p{font-size:14px;line-height:1.7;margin:0 0 14px}
+#pend button{width:100%;height:44px;margin-top:8px;font-size:15px;font-weight:700;color:var(--txt);background:var(--field);border:1px solid var(--fieldb);border-radius:12px}
+#pend button.pri{background:var(--accent);color:#0b141a;border-color:var(--accent)}
+/* app */
+#app{display:flex;height:100%;height:100dvh;overflow:hidden}
+#side{flex:0 0 340px;max-width:100%;display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--card);min-width:0}
+#side header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.me{display:flex;align-items:center;gap:9px;min-width:0}
+.me b{display:block;font-size:15px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me small{display:block;font-size:11px;color:var(--dim);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}
+.av{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:var(--av);border:1px solid var(--avb);color:var(--txt);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px}
+.acts{display:flex;gap:6px}
+.acts button{height:34px;padding:0 10px;font-size:13px;font-weight:700;color:var(--txt);background:var(--field);border:1px solid var(--fieldb);border-radius:10px}
+.acts button#btnNew{color:#0b141a;background:var(--accent);border-color:var(--accent);font-size:19px;line-height:1;padding:0 12px}
+.search{padding:8px 10px;border-bottom:1px solid var(--line)}
+.search input{width:100%;height:38px;padding:0 12px;font-size:14px;color:var(--txt);background:var(--field);border:1px solid var(--fieldb);border-radius:10px}
+.search input:focus{outline:none;border-color:var(--accent)}
+.list{flex:1 1 auto;overflow-y:auto;overflow-x:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:hover{background:var(--inb)}
+.row.on{background:var(--av)}
+.row .txt{flex:1 1 auto;min-width:0}
+.row .top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.row .nm{font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .tm{font-size:11px;color:var(--dim);flex:0 0 auto}
+.row .lb{font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px;display:flex;gap:4px;align-items:center}
+.row .lb .tk{color:var(--accent2);font-size:12px}
+.badge{flex:0 0 auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--accent);color:#0b141a;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.empty{padding:26px 16px;text-align:center;color:var(--dim);font-size:13px;line-height:1.7}
+#chat{flex:1 1 auto;display:flex;flex-direction:column;min-width:0;background:var(--bg)}
+#chat .center{flex:1 1 auto;font-size:14px}
+#conv{display:flex;flex-direction:column;height:100%;min-height:0}
+.chead{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--card)}
+.chead #back{display:none;width:32px;height:32px;font-size:22px;line-height:1;color:var(--txt);background:none;border:none}
+.chead b{display:block;font-size:15px}
+.chead small{display:block;font-size:11px;color:var(--dim);direction:ltr;text-align:right}
+.msgs{flex:1 1 auto;overflow-y:auto;padding:14px 12px 6px;display:flex;flex-direction:column;gap:6px}
+.bub{max-width:78%;padding:7px 10px 6px;border-radius:10px;font-size:15px;line-height:1.45;word-wrap:break-word;white-space:pre-wrap}
+.bub.in{align-self:flex-start;background:var(--inb);border:1px solid var(--inbb);border-bottom-right-radius:3px}
+.bub.out{align-self:flex-end;background:var(--out);border:1px solid var(--outb);border-bottom-left-radius:3px;color:var(--txt)}
+.bub .meta{display:flex;align-items:center;gap:4px;justify-content:flex-end;font-size:10px;color:var(--dim);margin-top:3px}
+.bub.out .meta .tk{color:var(--accent2)}
+.composer{display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+.composer textarea{flex:1 1 auto;min-height:42px;max-height:120px;padding:10px 12px;font-size:15px;color:var(--txt);background:var(--field);border:1px solid var(--fieldb);border-radius:12px;resize:none;line-height:1.4}
+.composer textarea:focus{outline:none;border-color:var(--accent)}
+.composer button{flex:0 0 auto;height:42px;padding:0 16px;font-size:15px;font-weight:700;color:#0b141a;background:var(--accent);border:1px solid var(--accent);border-radius:12px}
+#upd{position:fixed;left:8px;right:8px;bottom:8px;z-index:60;background:var(--card2,#202c33);border:1px solid var(--accent);border-radius:12px;padding:9px 12px;font-size:13px;display:none}
+#upd button{margin-right:8px;height:30px;padding:0 10px;font-size:13px;font-weight:700;color:#0b141a;background:var(--accent);border:none;border-radius:8px}
+@media (max-width:760px){
+  #side{flex:1 1 auto;border-left:none}
+  #chat{display:none}
+  body.open #side{display:none}
+  body.open #chat{display:flex}
+  .chead #back{display:block}
+}
+</style>
+</head>
+<body>
+<div id="boot" class="center">جاري التحميل...</div>
+
+<div id="auth" class="hide">
+  <div class="brand"><div class="logo">W</div><h1>Wavo</h1><small>ويفو</small></div>
+  <div class="box">
+    <div class="tabs"><button id="t1" class="on" type="button">دخول</button><button id="t2" type="button">حساب جديد</button></div>
+    <form id="f">
+      <input id="nm" type="text" placeholder="الاسم" autocomplete="name" style="display:none">
+      <input id="em" type="email" placeholder="الإيميل" autocomplete="username" inputmode="email" dir="ltr" required>
+      <input id="pw" type="password" placeholder="الباسورد (8 حروف على الأقل)" autocomplete="current-password" required>
+      <button id="go" type="submit">دخول</button>
+    </form>
+    <div id="err"></div>
+  </div>
+</div>
+
+<div id="pend" class="hide">
+  <div class="brand"><div class="logo">W</div><h1>Wavo</h1><small>ويفو</small></div>
+  <div class="box">
+    <h2 id="pt">حسابك مستني موافقة الإدارة</h2>
+    <p id="pd">لما الإدارة توافق على حسابك هتقدر تدخل وتتكلم مع الناس. اضغط تحديث بعد شوية.</p>
+    <button id="pr" class="pri" type="button">تحديث</button>
+    <button id="lo" type="button">خروج</button>
+  </div>
+</div>
+
+<div id="app" class="hide">
+  <aside id="side">
+    <header>
+      <div class="me"><div class="av" id="myav">؟</div><div><b id="myname">-</b><small id="myemail"></small></div></div>
+      <div class="acts"><button id="btnNew" type="button" title="محادثة جديدة">+</button><button id="btnOut" type="button">خروج</button></div>
+    </header>
+    <div class="search"><input id="q" placeholder="ابحث بالاسم أو الإيميل" autocomplete="off"></div>
+    <div id="list" class="list"></div>
+    <div id="ppl" class="list hide"></div>
+  </aside>
+  <main id="chat">
+    <div id="empty" class="center">اختار محادثة من القائمة</div>
+    <div id="conv" class="hide">
+      <header class="chead">
+        <button id="back" type="button">›</button>
+        <div class="av" id="pav">؟</div>
+        <div style="min-width:0"><b id="pname">-</b><small id="pstat"></small></div>
+      </header>
+      <div id="msgs" class="msgs"></div>
+      <div class="composer">
+        <textarea id="inp" rows="1" placeholder="اكتب رسالة"></textarea>
+        <button id="send" type="button">إرسال</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="upd"><span>فيه نسخة جديدة من التطبيق</span><button id="updgo" type="button">تحميل</button></div>
+
+<script src="auth.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)};
+var S={me:null,peer:null,lastId:0,mode:'in',people:[],threads:[],tL:null,tM:null,tF:null,busy:false};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function ini(s){s=String(s||'').trim();return s?s.charAt(0).toUpperCase():'؟'}
+function hhmm(t){try{var d=new Date(t),p=function(n){return n<10?'0'+n:''+n};return p(d.getHours())+':'+p(d.getMinutes())}catch(e){return ''}}
+function daylbl(t){try{var d=new Date(t),n=new Date();if(d.toDateString()===n.toDateString())return hhmm(t);
+ var y=new Date(n.getTime()-864e5);if(d.toDateString()===y.toDateString())return 'امبارح';
+ return d.getDate()+'/'+(d.getMonth()+1)}catch(e){return ''}}
+function scrollBottom(){var m=$('msgs');m.scrollTop=m.scrollHeight}
+function show(id){['boot','auth','pend','app'].forEach(function(x){$(x).classList.toggle('hide',x!==id)})}
+function say(t,ok){$('err').textContent=t||'';$('err').className=ok?'ok':''}
+
+
+/* auth */
+function setMode(m){S.mode=m;$('t1').className=m==='in'?'on':'';$('t2').className=m==='up'?'on':'';
+ $('go').textContent=m==='in'?'دخول':'إنشاء الحساب';$('nm').style.display=m==='up'?'block':'none';
+ $('pw').autocomplete=m==='in'?'current-password':'new-password';say('')}
+$('t1').onclick=function(){setMode('in')};
+$('t2').onclick=function(){setMode('up')};
+$('f').onsubmit=function(e){e.preventDefault();
+ var em=$('em').value.trim(),pw=$('pw').value,nm=$('nm').value.trim();
+ if(!em||!pw){say('اكتب الإيميل والباسورد');return}
+ if(S.mode==='up'&&nm.length<2){say('اكتب اسمك');return}
+ $('go').disabled=true;say('');
+ var p=(S.mode==='in')?GA.signIn(em,pw):GA.signUp(em,pw,{full_name:nm});
+ p.then(function(r){
+   if(r&&r.pending){$('go').disabled=false;show('pend');
+     $('pt').textContent='تأكد من إيميلك الأول';
+     $('pd').textContent='وصلتك رسالة على '+em+' فيها لينك تأكيد. بعد ما تأكد الإيميل، استنى موافقة الإدارة وبعدين ادخل.';return}
+   boot();
+ }).catch(function(x){say(x.message||'حصل خطأ');$('go').disabled=false});
+};
+$('pr').onclick=function(){boot()};
+$('lo').onclick=$('btnOut').onclick=function(){GA.logout().then(function(){location.reload()})};
+
+/* boot */
+function boot(){
+ if(!GA.get()){show('auth');return}
+ show('boot');
+ GA.rpc('c_me').then(function(r){
+   S.me=r&&r[0];
+   if(!S.me){GA.put(null);show('auth');return}
+   if(S.me.banned){$('pt').textContent='حسابك موقوف';$('pd').textContent='الحساب ده اتوقف من الإدارة. لو ده غلط كلم الإدارة.';show('pend');return}
+   if(!S.me.approved){$('pt').textContent='حسابك مستني موافقة الإدارة';$('pd').textContent='لما الإدارة توافق على حسابك هتقدر تدخل وتتكلم مع الناس. اضغط تحديث بعد شوية.';show('pend');return}
+   enter();
+ }).catch(function(e){
+   if(String(e.message)==='noauth'){GA.put(null);show('auth');return}
+   show('auth');say('مش قادر أوصل للسيرفر، جرّب تاني');
+ });
+}
+function enter(){
+ show('app');
+ $('myname').textContent=S.me.name||S.me.email;
+ $('myemail').textContent=S.me.email;
+ $('myav').textContent=ini(S.me.name||S.me.email);
+ loadThreads();loadPeople();
+ clearInterval(S.tL);clearInterval(S.tM);clearInterval(S.tF);
+ S.tL=setInterval(loadThreads,6000);
+ S.tM=setInterval(function(){if(S.peer)loadMsgs(false)},2000);
+ S.tF=setInterval(function(){if(S.peer)loadMsgs(true)},12000);
+}
+
+/* threads */
+function loadThreads(){
+ GA.rpc('c_threads').then(function(rows){
+   S.threads=rows||[];
+   if($('ppl').classList.contains('hide'))renderThreads();
+   var tot=0;S.threads.forEach(function(t){tot+=Number(t.unread||0)});
+   document.title=(tot?'('+tot+') ':'')+'Wavo';
+ }).catch(function(){});
+}
+function renderThreads(){
+ var h='';
+ if(!S.threads.length){h='<div class="empty">مفيش محادثات لسه.<br>اضغط + واختار حد تبدأ تكلمه.</div>'}
+ S.threads.forEach(function(t){
+   var u=Number(t.unread||0);
+   h+='<div class="row'+(S.peer&&S.peer.id===t.peer_id?' on':'')+'" data-id="'+esc(t.peer_id)+'" data-nm="'+esc(t.peer_name)+'">'
+    +'<div class="av">'+esc(ini(t.peer_name))+'</div>'
+    +'<div class="txt"><div class="top"><div class="nm">'+esc(t.peer_name)+'</div><div class="tm">'+esc(daylbl(t.at))+'</div></div>'
+    +'<div class="lb">'+(t.from_me?'<span class="tk">'+(t.seen?'✓✓':'✓')+'</span>':'')+'<span>'+esc(t.body)+'</span></div></div>'
+    +(u?'<div class="badge">'+u+'</div>':'')+'</div>';
+ });
+ $('list').innerHTML=h;bindRows($('list'));
+}
+function bindRows(el){
+ [].forEach.call(el.querySelectorAll('.row'),function(r){
+   r.onclick=function(){open({id:r.getAttribute('data-id'),name:r.getAttribute('data-nm')})};
+ });
+}
+/* people */
+function loadPeople(){
+ GA.rpc('c_people').then(function(rows){S.people=rows||[];if(!$('ppl').classList.contains('hide'))renderPeople($('q').value)}).catch(function(){});
+}
+function renderPeople(q){
+ q=(q||'').trim().toLowerCase();
+ var rows=S.people.filter(function(p){return !q||String(p.name||'').toLowerCase().indexOf(q)>=0||String(p.email||'').toLowerCase().indexOf(q)>=0});
+ var h='';
+ if(!rows.length){h='<div class="empty">مفيش حد مطابق. الناس اللي لسه مستنية موافقة مش بيظهروا هنا.</div>'}
+ rows.forEach(function(p){
+   h+='<div class="row" data-id="'+esc(p.id)+'" data-nm="'+esc(p.name)+'"><div class="av">'+esc(ini(p.name))+'</div>'
+    +'<div class="txt"><div class="top"><div class="nm">'+esc(p.name)+'</div></div>'
+    +'<div class="lb"><span dir="ltr">'+esc(p.email)+'</span></div></div>'
+    +(Number(p.unread||0)?'<div class="badge">'+p.unread+'</div>':'')+'</div>';
+ });
+ $('ppl').innerHTML=h;bindRows($('ppl'));
+}
+$('q').oninput=function(){
+ var q=this.value;
+ if(q.trim()){$('ppl').classList.remove('hide');$('list').classList.add('hide');renderPeople(q)}
+ else{$('ppl').classList.add('hide');$('list').classList.remove('hide');renderThreads()}
+};
+$('btnNew').onclick=function(){$('ppl').classList.remove('hide');$('list').classList.add('hide');$('q').focus();renderPeople($('q').value)};
+$('back').onclick=function(){document.body.classList.remove('open');S.peer=null;$('conv').classList.add('hide');$('empty').classList.remove('hide');renderThreads()};
+
+/* conversation */
+function open(p){
+ S.peer=p;S.lastId=0;
+ $('pname').textContent=p.name||p.email||'';
+ $('pav').textContent=ini(p.name||p.email);
+ var known=(S.people||[]).filter(function(x){return x.id===p.id})[0];
+ $('pstat').textContent=known?known.email:'';
+ $('msgs').innerHTML='';
+ $('empty').classList.add('hide');$('conv').classList.remove('hide');
+ document.body.classList.add('open');
+ $('ppl').classList.add('hide');$('list').classList.remove('hide');$('q').value='';
+ renderThreads();loadMsgs(true);
+}
+function bubble(m){
+ var d=document.createElement('div');
+ d.className='bub '+(m.from_me?'out':'in');
+ d.setAttribute('data-id',m.id);
+ d.innerHTML='<span class="t">'+esc(m.body)+'</span><span class="meta"><span class="tm">'+esc(hhmm(m.at))+'</span>'+(m.from_me?'<span class="tk">'+(m.seen?'✓✓':'✓')+'</span>':'')+'</span>';
+ return d;
+}
+function loadMsgs(full){
+ if(!S.peer||S.busy)return;
+ S.busy=true;
+ var after=full?0:S.lastId;
+ GA.rpc('c_msgs',{p_with:S.peer.id,p_after:after}).then(function(rows){
+   S.busy=false;rows=rows||[];
+   if(full){
+     var box=$('msgs'),atBottom=(box.scrollHeight-box.scrollTop-box.clientHeight)<90;
+     box.innerHTML='';
+     rows.forEach(function(m){box.appendChild(bubble(m))});
+     S.lastId=rows.length?rows[rows.length-1].id:0;
+     if(atBottom||rows.length)scrollBottom();
+   }else if(rows.length){
+     rows.forEach(function(m){$('msgs').appendChild(bubble(m))});
+     S.lastId=rows[rows.length-1].id;scrollBottom();
+   }
+   if(rows.filter(function(m){return !m.from_me}).length){GA.rpc('c_seen',{p_with:S.peer.id}).catch(function(){});loadThreads()}
+ }).catch(function(){S.busy=false});
+}
+function sendMsg(){
+ var t=$('inp').value.trim();
+ if(!t||!S.peer)return;
+ $('inp').value='';$('inp').style.height='42px';
+ GA.rpc('c_send',{p_to:S.peer.id,p_body:t}).then(function(){return loadMsgs(false)}).then(function(){loadThreads()}).catch(function(e){
+   $('inp').value=t;
+   alert(String(e.message)==='recipient unavailable'?'الحساب ده مش متاح دلوقتي':'مش قادر أبعت الرسالة');
+ });
+}
+$('send').onclick=sendMsg;
+$('inp').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg()}});
+$('inp').addEventListener('input',function(){this.style.height='42px';this.style.height=Math.min(120,this.scrollHeight)+'px'});
+
+/* update banner (APK only) */
+(function(){
+ if(!window.AndroidApp||!AndroidApp.versionCode)return;
+ fetch('version.json?t='+Date.now()).then(function(r){return r.json()}).then(function(j){
+   if(j&&j.code>AndroidApp.versionCode()){$('upd').style.display='block';$('updgo').onclick=function(){location.href='wavo.apk'}}
+ }).catch(function(){});
+})();
+boot();
+</script>
+</body>
+</html>
