@@ -1240,6 +1240,17 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeSheet(
 var CALL={id:0,dir:'',kind:'voice',state:'',pc:null,local:null,remote:null,seq:0,t0:0,timer:0,poll:0,
   mute:false,cam:true,spk:false,facing:'user',peerId:null,q:[],accepted:false};
 var ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}];
+var TURNICE=[];
+function loadTurn(){
+ try{var c=JSON.parse(localStorage.getItem('wavo_ice')||'null');if(c&&c.t&&(Date.now()-c.t)<21600000&&c.l&&c.l.length){TURNICE=c.l;return}}catch(e){}
+ try{
+  fetch(GA.url+'/functions/v1/push',{method:'POST',headers:{'Content-Type':'application/json',apikey:GA.key,Authorization:'Bearer '+GA.key},body:JSON.stringify({action:'turn'})})
+   .then(function(r){return r.json()})
+   .then(function(j){if(j&&j.iceServers&&j.iceServers.length){TURNICE=j.iceServers;try{localStorage.setItem('wavo_ice',JSON.stringify({t:Date.now(),l:TURNICE}))}catch(e){}}})
+   .catch(function(){});
+ }catch(e){}
+}
+loadTurn();
 var RING={ac:null,iv:0};
 function cEl(i){return document.getElementById(i)}
 function callStatus(t){var e=cEl('cstat');if(e)e.textContent=t||''}
@@ -1315,7 +1326,8 @@ function sendSig(kind,payload){
 }
 function mySide(){return CALL.dir==='out'?'a':'b'}
 function pcInit(){
- var pc=new RTCPeerConnection({iceServers:ICE});
+ if(!TURNICE.length)loadTurn();
+ var pc=new RTCPeerConnection({iceServers:ICE.concat(TURNICE)});
  CALL.pc=pc;
  if(CALL.local)CALL.local.getTracks().forEach(function(t){pc.addTrack(t,CALL.local)});
  pc.ontrack=function(e){
