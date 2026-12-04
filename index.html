@@ -1239,7 +1239,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeSheet(
 /* ---------- voice / video calls: WebRTC, free STUN only ---------- */
 var CALL={id:0,dir:'',kind:'voice',state:'',pc:null,local:null,remote:null,seq:0,t0:0,timer:0,poll:0,
   mute:false,cam:true,spk:false,facing:'user',peerId:null,q:[],accepted:false};
-var ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];
+var ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}];
 var RING={ac:null,iv:0};
 function cEl(i){return document.getElementById(i)}
 function callStatus(t){var e=cEl('cstat');if(e)e.textContent=t||''}
