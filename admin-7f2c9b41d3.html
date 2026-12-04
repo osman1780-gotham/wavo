@@ -72,7 +72,7 @@ var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function dt(t){try{var d=new Date(t);if(isNaN(d))return '-';var p=function(n){return n<10?'0'+n:''+n};
  return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())}catch(e){return '-'}}
-function nph(s){var x=String(s||'').replace(/[^0-9]/g,'');if(!x)return '';if(x.slice(0,2)==='00')x=x.slice(2);if(x.length===10&&x.charAt(0)==='1')x='20'+x;return x}
+function nph(s){var x=String(s||'').replace(/[^0-9]/g,'');if(!x)return '';if(x.slice(0,2)==='00')x=x.slice(2);if(x.length===11&&x.charAt(0)==='0')x='20'+x.slice(1);if(x.length===10&&x.charAt(0)==='1')x='20'+x;return x}
 function say(t,ok){$('msg').textContent=t||'';$('msg').style.color=ok?'#6ee7a0':'#ff6b6b'}
 
 $('go').onclick=function(){
