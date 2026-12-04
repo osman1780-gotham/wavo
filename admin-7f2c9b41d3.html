@@ -41,7 +41,7 @@ td.em{direction:ltr;text-align:left;color:#8696a0}
   <h1>لوحة تحكم Wavo</h1>
   <small class="s">WAVO ADMIN</small>
   <div class="box">
-    <input id="em" type="email" placeholder="إيميل الأدمن" dir="ltr">
+    <input id="em" type="tel" placeholder="رقم موبايل الأدمن" dir="ltr">
     <input id="pw" type="password" placeholder="الباسورد">
     <button id="go" type="button">دخول</button>
     <div id="msg"></div>
@@ -60,7 +60,7 @@ td.em{direction:ltr;text-align:left;color:#8696a0}
     </div>
     <div class="bar"><button id="rf" class="pri" type="button">تحديث</button><button id="out" type="button">خروج</button></div>
     <div class="tbl"><table>
-      <thead><tr><th>الاسم</th><th>الإيميل</th><th>الحالة</th><th>رسائل</th><th>سجّل</th><th>آخر ظهور</th><th>إجراءات</th></tr></thead>
+      <thead><tr><th>الاسم</th><th>الموبايل</th><th>الحالة</th><th>رسائل</th><th>سجّل</th><th>آخر ظهور</th><th>إجراءات</th></tr></thead>
       <tbody id="tb"><tr><td colspan="7" class="empty">جاري التحميل...</td></tr></tbody>
     </table></div>
   </div>
@@ -72,17 +72,18 @@ var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function dt(t){try{var d=new Date(t);if(isNaN(d))return '-';var p=function(n){return n<10?'0'+n:''+n};
  return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())}catch(e){return '-'}}
+function nph(s){var x=String(s||'').replace(/[^0-9]/g,'');if(!x)return '';if(x.slice(0,2)==='00')x=x.slice(2);if(x.length===10&&x.charAt(0)==='1')x='20'+x;return x}
 function say(t,ok){$('msg').textContent=t||'';$('msg').style.color=ok?'#6ee7a0':'#ff6b6b'}
 
 $('go').onclick=function(){
  var em=$('em').value.trim(),pw=$('pw').value;
  if(!em||!pw){say('اكتب الإيميل والباسورد');return}
  $('go').disabled=true;
- GA.signIn(em,pw).then(function(){return GA.rpc('c_admin_users')}).then(function(rows){
+ GA.signIn(nph(em)+'@phone.wavo',pw).then(function(){return GA.rpc('c_admin_users')}).then(function(rows){
    $('go').disabled=false;$('login').style.display='none';$('panel').style.display='block';draw(rows);
  }).catch(function(e){
    $('go').disabled=false;
-   say(String(e.message)==='rpc'?'الحساب ده مش أدمن':'الإيميل أو الباسورد غلط');
+   say(String(e.message)==='rpc'?'الحساب ده مش أدمن':'الرقم أو الباسورد غلط');
  });
 };
 $('out').onclick=function(){GA.logout().then(function(){location.reload()})};
@@ -103,7 +104,7 @@ function draw(rows){
    if(u.banned)ban++;
    msg+=Number(u.msgs||0);
    var st=u.banned?'<span class="st ban">موقوف</span>':(u.approved?'<span class="st ok">موافَق عليه</span>':'<span class="st pend">مستني موافقة</span>');
-   h+='<tr><td>'+esc(u.name||'-')+'</td><td class="em">'+esc(u.email)+'</td><td>'+st+'</td><td>'+Number(u.msgs||0)+'</td>'
+   h+='<tr><td>'+esc(u.name||'-')+'</td><td class="em">'+(u.phone?("+"+u.phone):"-")+'</td><td>'+st+'</td><td>'+Number(u.msgs||0)+'</td>'
      +'<td>'+esc(dt(u.created_at))+'</td><td>'+esc(dt(u.last_seen))+'</td>'
      +'<td><div class="acts">'
      +(u.approved?'<button data-a="appr" data-id="'+esc(u.id)+'" data-v="0">إلغاء الموافقة</button>':'<button class="pri" data-a="appr" data-id="'+esc(u.id)+'" data-v="1">موافقة</button>')
