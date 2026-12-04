@@ -84,6 +84,7 @@ input,textarea{font-family:inherit}
 .bub.out{align-self:flex-end;background:var(--out);border:1px solid var(--outb);border-bottom-left-radius:3px;color:var(--txt)}
 .bub .meta{display:flex;align-items:center;gap:4px;justify-content:flex-end;font-size:10px;color:var(--dim);margin-top:3px}
 .bub.out .meta .tk{color:var(--accent2)}
+.bub.pend{opacity:.65}
 .composer{display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
 .composer textarea{flex:1 1 auto;min-height:42px;max-height:120px;padding:10px 12px;font-size:16px;color:var(--txt);background:var(--field);border:1px solid var(--fieldb);border-radius:12px;resize:none;line-height:1.4}
 .composer textarea:focus{outline:none;border-color:var(--accent)}
@@ -155,10 +156,11 @@ input,textarea{font-family:inherit}
 
 <div id="upd"><span>فيه نسخة جديدة من التطبيق</span><button id="updgo" type="button">تحميل</button></div>
 
+<script src="supabase.js"></script>
 <script src="auth.js"></script>
 <script>
 var $=function(i){return document.getElementById(i)};
-var S={me:null,peer:null,lastId:0,mode:'in',people:[],threads:[],tL:null,tM:null,tF:null,busy:false};
+var S={me:null,peer:null,lastId:0,mode:'in',people:[],threads:[],tL:null,tM:null,tF:null,busy:false,rt:null,rtCh:null,rtOK:false};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function ini(s){s=String(s||'').trim();return s?s.charAt(0).toUpperCase():'؟'}
 function nph(s){var x=String(s||'').replace(/[^0-9]/g,'');if(!x)return '';if(x.slice(0,2)==='00')x=x.slice(2);if(x.length===11&&x.charAt(0)==='0')x='20'+x.slice(1);if(x.length===10&&x.charAt(0)==='1')x='20'+x;return x}
@@ -245,11 +247,32 @@ function enter(){
  $('myname').textContent=S.me.name||ph(S.me.phone);
  $('myemail').textContent=ph(S.me.phone);
  $('myav').textContent=ini(S.me.name||ph(S.me.phone));
- loadThreads();loadPeople();
+ loadThreads();loadPeople();rtStart();
  clearInterval(S.tL);clearInterval(S.tM);clearInterval(S.tF);
- S.tL=setInterval(function(){if(!document.hidden)loadThreads()},6000);
- S.tM=setInterval(function(){if(S.peer&&!document.hidden)loadMsgs(false)},3000);
- S.tF=setInterval(function(){if(S.peer&&!document.hidden)loadMsgs(true)},12000);
+ S.tL=setInterval(function(){if(!document.hidden&&!S.rtOK)loadThreads()},6000);
+ S.tM=setInterval(function(){if(S.peer&&!document.hidden&&!S.rtOK)loadMsgs(false)},3000);
+ S.tF=setInterval(function(){if(S.peer&&!document.hidden)loadMsgs(true)},20000);
+}
+
+/* realtime: new messages land instantly; polling above is only the fallback */
+function rtStart(){
+ if(!window.supabase||!window.supabase.createClient)return;
+ var sess=GA.get();if(!sess)return;
+ try{
+  if(!S.rt){S.rt=window.supabase.createClient(GA.url,GA.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},realtime:{params:{apikey:GA.key}}});}
+  if(S.rt.realtime&&S.rt.realtime.setAuth)S.rt.realtime.setAuth(sess.access_token);
+  if(S.rtCh){try{S.rt.removeChannel(S.rtCh)}catch(e){}S.rtCh=null;}
+  S.rtOK=false;
+  S.rtCh=S.rt.channel('cm'+S.me.id)
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'cm'},function(p){
+     var row=p&&p.new||{};if(!row.id)return;
+     if(row.r===S.me.id||row.s===S.me.id){
+       if(S.peer&&(row.s===S.peer.id||row.r===S.peer.id))loadMsgs(true);
+       loadThreads();
+     }
+   })
+   .subscribe(function(st){S.rtOK=(st==='SUBSCRIBED');});
+ }catch(e){}
 }
 
 /* threads */
@@ -321,7 +344,7 @@ function sysLine(at){var d=document.createElement('div');d.className='sys';d.tex
 function bubble(m){
  if(m.kind==='notice'){var n=document.createElement('div');n.className='sys';n.textContent=m.body;return n}
  var d=document.createElement('div');
- d.className='bub '+(m.from_me?'out':'in');
+ d.className='bub '+(m.from_me?'out':'in')+(m.pending?' pend':'');
  d.setAttribute('data-id',m.id);
  d.innerHTML='<span class="t">'+esc(m.body)+'</span><span class="meta"><span class="tm">'+esc(hhmm(m.at))+'</span>'+(m.from_me?'<span class="tk">'+(m.seen?'✓✓':'✓')+'</span>':'')+'</span>';
  return d;
@@ -345,7 +368,9 @@ function sendMsg(){
  var t=$('inp').value.trim();
  if(!t||!S.peer)return;
  $('inp').value='';$('inp').style.height='42px';
- GA.rpc('c_send',{p_to:S.peer.id,p_body:t}).then(function(){return loadMsgs(false)}).then(function(){loadThreads()}).catch(function(e){
+ var tmp={id:'tmp'+Date.now(),body:t,at:new Date().toISOString(),from_me:true,seen:false,pending:true};
+ $('msgs').appendChild(bubble(tmp));scrollBottom();
+ GA.rpc('c_send',{p_to:S.peer.id,p_body:t}).then(function(){return loadMsgs(true)}).then(function(){loadThreads()}).catch(function(e){
    $('inp').value=t;
    alert(String(e.message)==='recipient unavailable'?'الحساب ده مش متاح دلوقتي':'مش قادر أبعت الرسالة');
  });
