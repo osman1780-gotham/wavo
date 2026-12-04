@@ -35,6 +35,8 @@ input,textarea{font-family:inherit}
 .box input[dir=ltr]{direction:ltr;text-align:left}
 #go{width:100%;height:48px;margin-top:8px;font-size:17px;font-weight:700;background:var(--accent);color:#0b141a;border:1px solid var(--accent);border-radius:12px}
 #go:disabled{opacity:.6}
+.disc{font-size:11px;color:var(--dim);line-height:1.7;margin-top:10px;text-align:center;border-top:1px solid var(--line);padding-top:8px}
+.sys{align-self:center;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--dim);font-size:12px;padding:5px 10px;border-radius:8px;margin:4px 0;text-align:center;max-width:92%;line-height:1.6}
 #err{min-height:20px;margin-top:10px;font-size:13px;color:#ff6b6b;text-align:center}
 .ok{color:#6ee7a0!important}
 #pend h2{font-size:19px;color:var(--accent2);margin:4px 0 10px}
@@ -109,6 +111,7 @@ input,textarea{font-family:inherit}
       <button id="go" type="submit">دخول</button>
     </form>
     <div id="err"></div>
+    <div class="disc">الإدارة تقدر تراجع المحادثات في أي وقت. أي فتح لمحادثة بيتسجل وبيظهر للطرفين جوه الشات.</div>
   </div>
 </div>
 
@@ -129,6 +132,7 @@ input,textarea{font-family:inherit}
       <div class="acts"><button id="btnNew" type="button" title="محادثة جديدة">+</button><button id="btnOut" type="button">خروج</button></div>
     </header>
     <div class="search"><input id="q" placeholder="ابحث بالاسم أو الرقم" autocomplete="off"></div>
+    <div class="disc" style="margin:0;padding:6px 12px;border-top:none;border-bottom:1px solid var(--line)">الإدارة تقدر تراجع المحادثات</div>
     <div id="list" class="list"></div>
     <div id="ppl" class="list hide"></div>
   </aside>
@@ -293,6 +297,7 @@ function open(p){
  $('ppl').classList.add('hide');$('list').classList.remove('hide');$('q').value='';
  renderThreads();loadMsgs(true);
 }
+function sysLine(at){var d=document.createElement('div');d.className='sys';d.textContent='الإدارة فتحت المحادثة دي '+hhmm(at)+' - '+daylbl(at);return d}
 function bubble(m){
  var d=document.createElement('div');
  d.className='bub '+(m.from_me?'out':'in');
@@ -308,10 +313,18 @@ function loadMsgs(full){
    S.busy=false;rows=rows||[];
    if(full){
      var box=$('msgs'),atBottom=(box.scrollHeight-box.scrollTop-box.clientHeight)<90;
-     box.innerHTML='';
-     rows.forEach(function(m){box.appendChild(bubble(m))});
+     GA.rpc('c_views',{p_with:S.peer.id}).then(function(vs){
+       var items=[];
+       rows.forEach(function(m){items.push({t:new Date(m.at).getTime(),el:bubble(m)})});
+       (vs||[]).forEach(function(v){items.push({t:new Date(v.viewed_at).getTime(),el:sysLine(v.viewed_at)})});
+       items.sort(function(a,b){return a.t-b.t});
+       box.innerHTML='';
+       items.forEach(function(i){box.appendChild(i.el)});
+       if(atBottom||rows.length)scrollBottom();
+     }).catch(function(){
+       box.innerHTML='';rows.forEach(function(m){box.appendChild(bubble(m))});scrollBottom();
+     });
      S.lastId=rows.length?rows[rows.length-1].id:0;
-     if(atBottom||rows.length)scrollBottom();
    }else if(rows.length){
      rows.forEach(function(m){$('msgs').appendChild(bubble(m))});
      S.lastId=rows[rows.length-1].id;scrollBottom();
