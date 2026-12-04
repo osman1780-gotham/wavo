@@ -258,6 +258,15 @@ $('pr').onclick=function(){boot()};
 $('lo').onclick=$('btnOut').onclick=function(){GA.logout().then(function(){location.reload()})};
 
 /* boot */
+function regFcm(){
+ try{
+  if(!window.AndroidApp||!AndroidApp.fcmToken)return;
+  var t=AndroidApp.fcmToken();
+  if(!t||t.length<20)return;
+  if(localStorage.getItem('wavo_fcm')===t)return;
+  GA.rpc('c_fcm_sub',{p_token:t}).then(function(){try{localStorage.setItem('wavo_fcm',t)}catch(e){}}).catch(function(){});
+ }catch(e){}
+}
 function boot(){
  if(!GA.get()){show('auth');return}
  show('boot');
@@ -278,7 +287,7 @@ function enter(){
  $('myname').textContent=S.me.name||ph(S.me.phone);
  $('myemail').textContent=ph(S.me.phone);
  $('myav').textContent=ini(S.me.name||ph(S.me.phone));
- loadThreads();loadPeople();rtStart();pushInit();setTimeout(function(){if(!S.rtOK)rtStart()},3000);
+ loadThreads();loadPeople();rtStart();pushInit();regFcm();setTimeout(regFcm,5000);setTimeout(regFcm,15000);setTimeout(function(){if(!S.rtOK)rtStart()},3000);
  clearInterval(S.tL);clearInterval(S.tM);clearInterval(S.tF);
  S.tL=setInterval(function(){if(!document.hidden&&!S.rtOK)loadThreads()},6000);
  S.tM=setInterval(function(){if(S.peer&&!document.hidden)loadMsgs(false)},4000);
