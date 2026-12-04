@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b141a">
+<meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -162,7 +163,16 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function ini(s){s=String(s||'').trim();return s?s.charAt(0).toUpperCase():'؟'}
 function nph(s){var x=String(s||'').replace(/[^0-9]/g,'');if(!x)return '';if(x.slice(0,2)==='00')x=x.slice(2);if(x.length===11&&x.charAt(0)==='0')x='20'+x.slice(1);if(x.length===10&&x.charAt(0)==='1')x='20'+x;return x}
 function ph(p){return p?('+'+p):''}
-function wsignup(phone,name,pw){return fetch(GA.url+'/rest/v1/rpc/w_signup',{method:'POST',headers:{apikey:GA.key,'Content-Type':'application/json'},body:JSON.stringify({p_phone:phone,p_name:name,p_pw:pw})}).then(function(r){return r.json().catch/* mobile viewport: follow the visual viewport so the composer stays above the keyboard */
+function wsignup(phone,name,pw){return fetch(GA.url+'/rest/v1/rpc/w_signup',{method:'POST',headers:{apikey:GA.key,'Content-Type':'application/json'},body:JSON.stringify({p_phone:phone,p_name:name,p_pw:pw})}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error((j&&j.message)||'signup failed');return true})})}
+function hhmm(t){try{var d=new Date(t),p=function(n){return n<10?'0'+n:''+n};return p(d.getHours())+':'+p(d.getMinutes())}catch(e){return ''}}
+function daylbl(t){try{var d=new Date(t),n=new Date();if(d.toDateString()===n.toDateString())return hhmm(t);
+ var y=new Date(n.getTime()-864e5);if(d.toDateString()===y.toDateString())return 'امبارح';
+ return d.getDate()+'/'+(d.getMonth()+1)}catch(e){return ''}}
+function scrollBottom(){var m=$('msgs');m.scrollTop=m.scrollHeight}
+function show(id){['boot','auth','pend','app'].forEach(function(x){$(x).classList.toggle('hide',x!==id)})}
+function say(t,ok){$('err').textContent=t||'';$('err').className=ok?'ok':''}
+
+/* mobile viewport: follow the visual viewport so the composer stays above the keyboard */
 (function(){
  function fit(){
    var vv=window.visualViewport;
@@ -180,14 +190,6 @@ function wsignup(phone,name,pw){return fetch(GA.url+'/rest/v1/rpc/w_signup',{met
  }
 })();
 
-(function(){return{}}).then(function(j){if(!r.ok)throw new Error((j&&j.message)||'signup failed');return true})})}
-function hhmm(t){try{var d=new Date(t),p=function(n){return n<10?'0'+n:''+n};return p(d.getHours())+':'+p(d.getMinutes())}catch(e){return ''}}
-function daylbl(t){try{var d=new Date(t),n=new Date();if(d.toDateString()===n.toDateString())return hhmm(t);
- var y=new Date(n.getTime()-864e5);if(d.toDateString()===y.toDateString())return 'امبارح';
- return d.getDate()+'/'+(d.getMonth()+1)}catch(e){return ''}}
-function scrollBottom(){var m=$('msgs');m.scrollTop=m.scrollHeight}
-function show(id){['boot','auth','pend','app'].forEach(function(x){$(x).classList.toggle('hide',x!==id)})}
-function say(t,ok){$('err').textContent=t||'';$('err').className=ok?'ok':''}
 
 
 /* auth */
@@ -233,7 +235,8 @@ function boot(){
    if(!S.me.approved){$('pt').textContent='حسابك مستني موافقة الإدارة';$('pd').textContent='لما الإدارة توافق على حسابك هتقدر تدخل وتتكلم مع الناس. اضغط تحديث بعد شوية.';show('pend');return}
    enter();
  }).catch(function(e){
-   if(String(e.message)==='noauth'){GA.put(null);show('auth');return}
+   var m=String((e&&e.message)||'');
+   if(m==='noauth'||m==='rpc'||m==='JWT expired'||/invalid|expired|not found|deleted/i.test(m)){GA.put(null);show('auth');return}
    show('auth');say('مش قادر أوصل للسيرفر، جرّب تاني');
  });
 }
@@ -244,9 +247,9 @@ function enter(){
  $('myav').textContent=ini(S.me.name||ph(S.me.phone));
  loadThreads();loadPeople();
  clearInterval(S.tL);clearInterval(S.tM);clearInterval(S.tF);
- S.tL=setInterval(loadThreads,6000);
- S.tM=setInterval(function(){if(S.peer)loadMsgs(false)},2000);
- S.tF=setInterval(function(){if(S.peer)loadMsgs(true)},12000);
+ S.tL=setInterval(function(){if(!document.hidden)loadThreads()},6000);
+ S.tM=setInterval(function(){if(S.peer&&!document.hidden)loadMsgs(false)},3000);
+ S.tF=setInterval(function(){if(S.peer&&!document.hidden)loadMsgs(true)},12000);
 }
 
 /* threads */
