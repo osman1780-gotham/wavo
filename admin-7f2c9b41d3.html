@@ -135,7 +135,10 @@ function loadPairs(){
    });
  }).catch(function(){ $('tb2').innerHTML='<tr><td colspan="5" class="empty">مش قادر أجيب المحادثات</td></tr>' });
 }
+var vt=0;
 function openThread(a,b,pa,pb){
+  if(Date.now()-vt<1500)return;
+  vt=Date.now();
   $('mv').style.display='block';
   $('mvt').textContent='محادثة +'+pa+' و +'+pb;
   $('mvb').innerHTML='<div class="empty">جاري التحميل...</div>';
