@@ -239,26 +239,31 @@ function paintIcons(){
  var els=document.querySelectorAll('[data-ic]');
  for(var i=0;i<els.length;i++){if(!els[i].firstChild)els[i].innerHTML=ic(els[i].getAttribute('data-ic'))}
 }
-var LB={open:false,url:'',name:''};
+var LB={open:false,url:'',name:'',pushed:false};
+var HIST={stale:0};
 function openLb(url,name){
  if(!url)return;
  LB.open=true;LB.url=url;LB.name=name||'wavo.jpg';
  var im=$('lbimg');im.src=url;
  $('lb').classList.remove('hide');
- try{if(!(history.state&&history.state.lb))history.pushState({lb:1},'')}catch(e){}
+ LB.pushed=false;
+ try{history.pushState({lb:1},'');LB.pushed=true}catch(e){}
 }
 function closeLb(fromPop){
  if(!LB.open)return;
  LB.open=false;$('lb').classList.add('hide');$('lbimg').src='';
- if(!fromPop){try{if(history.state&&history.state.lb)history.back()}catch(e){}}
+ // closing with the X never navigates: it only marks the pushed entry as already handled
+ if(!fromPop&&LB.pushed)HIST.stale++;
+ LB.pushed=false;
 }
 function closeChat(){
  document.body.classList.remove('open');
  $('conv').classList.add('hide');$('empty').classList.remove('hide');
- S.peer=null;renderThreads();
+ S.peer=null;S.chatPushed=false;renderThreads();
 }
 window.addEventListener('popstate',function(){
  if(LB.open){closeLb(true);return}
+ if(HIST.stale>0){HIST.stale--;return}
  if(S.peer){closeChat()}
 });
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -436,7 +441,7 @@ $('q').oninput=function(){
  else{$('ppl').classList.add('hide');$('list').classList.remove('hide');renderThreads()}
 };
 $('btnNew').onclick=function(){$('ppl').classList.remove('hide');$('list').classList.add('hide');$('q').focus();renderPeople($('q').value)};
-$('back').onclick=function(){if(history.state&&history.state.chat){try{history.back();return}catch(e){}}closeChat()};
+$('back').onclick=function(){if(S.chatPushed)HIST.stale++;closeChat()};
 
 /* conversation */
 function open(p){
@@ -448,7 +453,7 @@ function open(p){
  $('msgs').innerHTML='';
  var cached=cachedMsgs(p.id);
  if(cached&&cached.length){cached.forEach(function(m){var n=bubble(m);n.setAttribute('data-k',keyOf(m));$('msgs').appendChild(n)});scrollBottom()}
- $('empty').classList.add('hide');$('conv').classList.remove('hide');try{if(!(history.state&&history.state.chat))history.pushState({chat:1},'')}catch(e){}
+ $('empty').classList.add('hide');$('conv').classList.remove('hide');S.chatPushed=false;try{history.pushState({chat:1},'');S.chatPushed=true}catch(e){}
  document.body.classList.add('open');
  $('ppl').classList.add('hide');$('list').classList.remove('hide');$('q').value='';
  renderThreads();loadMsgs(true);
@@ -476,6 +481,7 @@ function bubble(m){
   d.className='bub '+(m.from_me?'out':'in')+(m.pending?' pend':'');
   d.innerHTML='<span class="t">'+esc(m.body)+'</span><span class="meta"><span class="tm">'+esc(hhmm(m.at))+'</span>'+(m.from_me?'<span class="'+tickCls(m)+'">'+tickOf(m)+'</span>':'')+'</span>';
  }
+ [].forEach.call(d.querySelectorAll('.tk'),function(x){x.setAttribute('data-tk',tickOf(m))});
  d.setAttribute('data-t',String(new Date(m.at).getTime()));
  d.setAttribute('data-kind',m.kind||'msg');
  return d;
@@ -493,7 +499,7 @@ function markTick(id,field){
  var box=$('msgs');var n=box.querySelector('[data-k="m'+id+'"]');if(!n)return;
  var tk=n.querySelector('.tk');if(!tk)return;
  var m={from_me:true,delivered:true,seen:field==='seen'};
- tk.textContent=tickOf(m);tk.className=tickCls(m);
+ var _t=tickOf(m);tk.innerHTML=_t;tk.setAttribute('data-tk',_t);tk.className=tickCls(m);
 }
 function renderRows(rows){
  var box=$('msgs');
@@ -505,7 +511,7 @@ function renderRows(rows){
    var k=keyOf(m),n=null;
    if(stale[k]){n=box.querySelector('[data-k="'+k+'"]');delete stale[k];
      if(n&&n.getAttribute('data-kind')!==(m.kind||'msg')){var nn=bubble(m);nn.setAttribute('data-k',k);n.parentNode.replaceChild(nn,n);n=nn;n=nn}
-     else if(n){var tk=n.querySelector('.tk');if(tk){var t=tickOf(m),c=tickCls(m);if(tk.textContent!==t)tk.textContent=t;if(tk.className!==c)tk.className=c}}
+     else if(n){var tk=n.querySelector('.tk');if(tk){var t=tickOf(m),c=tickCls(m);if(tk.getAttribute('data-tk')!==t){tk.innerHTML=t;tk.setAttribute('data-tk',t)}if(tk.className!==c)tk.className=c}}
    }else{n=bubble(m);n.setAttribute('data-k',k);box.appendChild(n)}
    order.push(n);
  });
