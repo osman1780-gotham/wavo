@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b141a">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,7 +30,8 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 input,textarea{font-family:inherit}
 .center{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:100vh;min-height:var(--vvh,100dvh);padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));text-align:center;color:var(--dim)}
 .brand{text-align:center;padding:26px 0 14px}
-.brand .logo{width:58px;height:58px;border-radius:18px;background:linear-gradient(160deg,var(--logo1),var(--logo2));color:#0b141a;font:800 32px/58px Tahoma,Arial,sans-serif;margin:0 auto 10px;text-align:center}
+.brand .logo{width:62px;height:62px;border-radius:18px;background:linear-gradient(160deg,var(--logo1),var(--logo2));margin:0 auto 10px;overflow:hidden}
+.brand .logo img{width:100%;height:100%;display:block;object-fit:cover}
 .brand h1{margin:0;font-size:26px;color:var(--txt);letter-spacing:1px;direction:ltr}
 .brand small{display:block;font-size:12px;color:var(--dim);margin-top:4px}
 .box{width:100%;max-width:380px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
@@ -105,7 +111,7 @@ input,textarea{font-family:inherit}
 <div id="boot" class="center">جاري التحميل...</div>
 
 <div id="auth" class="hide">
-  <div class="brand"><div class="logo">W</div><h1>Wavo</h1><small>ويفو</small></div>
+  <div class="brand"><div class="logo"><img src="icon-192.png" alt="Wavo" width="62" height="62"></div><h1>Wavo</h1><small>ويفو</small></div>
   <div class="box">
     <div class="tabs"><button id="t1" class="on" type="button">دخول</button><button id="t2" type="button">حساب جديد</button></div>
     <form id="f">
@@ -119,7 +125,7 @@ input,textarea{font-family:inherit}
 </div>
 
 <div id="pend" class="hide">
-  <div class="brand"><div class="logo">W</div><h1>Wavo</h1><small>ويفو</small></div>
+  <div class="brand"><div class="logo"><img src="icon-192.png" alt="Wavo" width="62" height="62"></div><h1>Wavo</h1><small>ويفو</small></div>
   <div class="box">
     <h2 id="pt">حسابك مستني موافقة الإدارة</h2>
     <p id="pd">لما الإدارة توافق على حسابك هتقدر تدخل وتتكلم مع الناس. اضغط تحديث بعد شوية.</p>
