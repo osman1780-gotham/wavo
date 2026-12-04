@@ -473,16 +473,27 @@ function regFcm(){
 }
 function boot(){
  if(!GA.get()){show('auth');return}
- show('boot');
+ var cm=cachedMe();
+ if(cm&&cm.id){S.me=cm;enter();syncMe();}
+ else{show('boot');syncMe();}
+}
+function syncMe(){
  GA.rpc('c_me').then(function(r){
-   S.me=r&&r[0];
-   if(!S.me){GA.put(null);show('auth');return}
-   if(S.me.banned){$('pt').textContent='حسابك موقوف';$('pd').textContent='الحساب ده اتوقف من الإدارة. لو ده غلط كلم الإدارة.';show('pend');return}
-   if(!S.me.approved){$('pt').textContent='حسابك مستني موافقة الإدارة';$('pd').textContent='لما الإدارة توافق على حسابك هتقدر تدخل وتتكلم مع الناس. اضغط تحديث بعد شوية.';show('pend');return}
-   enter();
+   var me=r&&r[0];
+   if(!me){GA.put(null);show('auth');return}
+   if(me.banned){$('pt').textContent='حسابك موقوف';$('pd').textContent='الحساب ده اتوقف من الإدارة. لو ده غلط كلم الإدارة.';show('pend');return}
+   if(!me.approved){$('pt').textContent='حسابك مستني موافقة الإدارة';$('pd').textContent='لما الإدارة توافق على حسابك هتقدر تدخل وتتكلم مع الناس. اضغط تحديث بعد شوية.';show('pend');return}
+   S.me=me;cacheMe(me);offlineBanner(false);
+   if($('app').classList.contains('hide'))enter();
+   else{$('myname').textContent=me.name||ph(me.phone);loadThreads()}
+   flushOutbox();
  }).catch(function(e){
    var m=String((e&&e.message)||'');
    if(m==='noauth'||m==='rpc'||m==='JWT expired'||/invalid|expired|not found|deleted/i.test(m)){GA.put(null);show('auth');return}
+   offlineBanner(true);
+   if(S.me&&S.me.id)return;
+   var c2=cachedMe();
+   if(c2&&c2.id){S.me=c2;enter();return}
    show('auth');say('مش قادر أوصل للسيرفر، جرّب تاني');
  });
 }
@@ -491,7 +502,8 @@ function enter(){
  $('myname').textContent=S.me.name||ph(S.me.phone);
  $('myemail').textContent=ph(S.me.phone);
  $('myav').textContent=ini(S.me.name||ph(S.me.phone));
- loadThreads();loadPeople();rtStart();pushInit();regFcm();setTimeout(regFcm,5000);setTimeout(regFcm,15000);setTimeout(function(){if(!S.rtOK)rtStart()},3000);
+ S.threads=cachedThreads();renderThreads();if(navigator.onLine===false)offlineBanner(true);
+ loadThreads();loadPeople();rtStart();pushInit();regFcm();flushOutbox();setTimeout(regFcm,5000);setTimeout(regFcm,15000);setTimeout(function(){if(!S.rtOK)rtStart()},3000);
  clearInterval(S.tL);clearInterval(S.tM);clearInterval(S.tF);
  S.tL=setInterval(function(){if(!document.hidden&&!S.rtOK)loadThreads()},6000);
  S.tM=setInterval(function(){if(S.peer&&!document.hidden)loadMsgs(false)},4000);
@@ -524,7 +536,7 @@ function rtStart(){
 }
 function loadThreads(){
  GA.rpc('c_threads').then(function(rows){
-   S.threads=rows||[];
+   S.threads=rows||[];cacheThreads(S.threads);offlineBanner(false);
    if($('ppl').classList.contains('hide'))renderThreads();
    var tot=0;S.threads.forEach(function(t){tot+=Number(t.unread||0)});
    document.title=(tot?'('+tot+') ':'')+'Wavo';
@@ -583,6 +595,10 @@ function open(p){
  $('msgs').innerHTML='';S.map={};S.pendJump=0;setReply(null);S.pin=null;$('pinbar').classList.add('hide');closeSheet();closeStarred();
  var cached=cachedMsgs(p.id);
  if(cached&&cached.length){cached.forEach(function(m){var n=bubble(m);n.setAttribute('data-k',keyOf(m));if(m.kind!=='notice')S.map[keyOf(m)]=m;$('msgs').appendChild(n)});scrollBottom()}
+ outboxQ().filter(function(x){return x.to===p.id}).forEach(function(x){
+  var qm={id:x.id,body:x.body,at:new Date(x.at).toISOString(),from_me:true,seen:false,delivered:false,pending:true,reply_to:x.reply||null};
+  var qn=bubble(qm);qn.setAttribute('data-k',keyOf(qm));qn.setAttribute('data-tmp',x.body);S.map[keyOf(qm)]=qm;$('msgs').appendChild(qn);
+ });
  $('empty').classList.add('hide');$('conv').classList.remove('hide');S.chatPushed=false;try{history.pushState({chat:1},'');S.chatPushed=true}catch(e){}
  document.body.classList.add('open');
  $('ppl').classList.add('hide');$('list').classList.remove('hide');$('q').value='';
@@ -649,6 +665,45 @@ function bubble(m){
 function smoothBottom(){var m=$('msgs');try{m.scrollTo({top:m.scrollHeight,behavior:'smooth'})}catch(e){m.scrollTop=m.scrollHeight}}
 function cacheMsgs(pid,rows){try{localStorage.setItem('wc_'+pid,JSON.stringify(rows.filter(function(m){return m.kind!=='notice'}).slice(-60)))}catch(e){}}
 function cachedMsgs(pid){try{return JSON.parse(localStorage.getItem('wc_'+pid)||'null')}catch(e){return null}}
+function cacheMe(m){try{localStorage.setItem('wavo_me',JSON.stringify(m))}catch(e){}}
+function cachedMe(){try{return JSON.parse(localStorage.getItem('wavo_me')||'null')}catch(e){return null}}
+function cacheThreads(r){try{localStorage.setItem('wavo_threads',JSON.stringify((r||[]).slice(0,80)))}catch(e){}}
+function cachedThreads(){try{return JSON.parse(localStorage.getItem('wavo_threads')||'null')||[]}catch(e){return []}}
+function outboxQ(){try{return JSON.parse(localStorage.getItem('wavo_outbox')||'[]')}catch(e){return []}}
+function outboxSave(q){try{localStorage.setItem('wavo_outbox',JSON.stringify(q||[]))}catch(e){}}
+function queueSend(to,body,reply,tid){var q=outboxQ();q.push({id:tid,to:to,body:body,reply:reply||null,at:Date.now()});outboxSave(q)}
+function offlineBanner(on){
+ var b=document.getElementById('offbar');
+ if(!b){
+  b=document.createElement('div');b.id='offbar';
+  b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#7a4a00;color:#fff;font:12px system-ui;padding:5px 8px;text-align:center;direction:rtl;display:none';
+  b.textContent='مفيش نت - بتشوف آخر الرسائل المحفوظة، وأي رسالة تكتبها هتتبعت لما النت يرجع';
+  document.body.appendChild(b);
+ }
+ b.style.display=on?'block':'none';
+}
+var FLUSHING=false;
+function flushOutbox(){
+ var q=outboxQ();
+ if(!q.length||FLUSHING)return;
+ if(navigator.onLine===false)return;
+ FLUSHING=true;
+ var i=0;
+ function next(){
+  if(i>=q.length){outboxSave([]);FLUSHING=false;offlineBanner(false);if(S.peer)loadMsgs(true);loadThreads();return}
+  var it=q[i++];
+  GA.rpc('c_send',{p_to:it.to,p_body:it.body,p_reply:it.reply}).then(function(){next()}).catch(function(e){
+   var m=String((e&&e.message)||'');
+   if(m==='recipient unavailable'){next();return}
+   FLUSHING=false;
+   outboxSave(q.slice(i-1));
+   offlineBanner(true);
+  });
+ }
+ next();
+}
+window.addEventListener('online',function(){offlineBanner(false);flushOutbox();loadThreads();if(S.peer)loadMsgs(true)});
+window.addEventListener('offline',function(){offlineBanner(true)});
 function appendRow(m){
  var box=$('msgs');var k=keyOf(m);
  if(box.querySelector('[data-k="'+k+'"]'))return;
@@ -711,15 +766,19 @@ function sendMsg(){
  if(!t||!S.peer)return;
  var rp=REPLY.m;
  $('inp').value='';$('inp').style.height='42px';
- var tmp={id:'tmp'+Date.now(),body:t,at:new Date().toISOString(),from_me:true,seen:false,delivered:false,pending:true,
+ var tid='tmp'+Date.now();
+ var tmp={id:tid,body:t,at:new Date().toISOString(),from_me:true,seen:false,delivered:false,pending:true,
   reply_to:rp?rp.id:null,reply_body:rp?prevOf(rp):null,reply_from:rp?!!rp.from_me:false,reply_kind:rp?(rp.kind||'msg'):null};
- var tk='tmp'+Date.now();
+ var tk=tid;
  var tn=bubble(tmp);tn.setAttribute('data-k',tk);tn.setAttribute('data-tmp',t);
  $('msgs').appendChild(tn);S.map[tk]=tmp;smoothBottom();
  setReply(null);
- GA.rpc('c_send',{p_to:S.peer.id,p_body:t,p_reply:rp?rp.id:null}).then(function(){return loadMsgs(true)}).then(function(){loadThreads()}).catch(function(e){
-   $('inp').value=t;
-   alert(String(e.message)==='recipient unavailable'?'الحساب ده مش متاح دلوقتي':'مش قادر أبعت الرسالة');
+ var toId=S.peer.id;
+ GA.rpc('c_send',{p_to:toId,p_body:t,p_reply:rp?rp.id:null}).then(function(){return loadMsgs(true)}).then(function(){loadThreads()}).catch(function(e){
+   var msg=String((e&&e.message)||'');
+   if(msg==='recipient unavailable'){$('inp').value=t;alert('الحساب ده مش متاح دلوقتي');return}
+   queueSend(toId,t,rp?rp.id:null,tmp.id);
+   offlineBanner(true);
  });
 }
 $('send').onclick=sendMsg;
