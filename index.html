@@ -248,14 +248,14 @@ function enter(){
  $('myname').textContent=S.me.name||ph(S.me.phone);
  $('myemail').textContent=ph(S.me.phone);
  $('myav').textContent=ini(S.me.name||ph(S.me.phone));
- loadThreads();loadPeople();rtStart();
+ loadThreads();loadPeople();rtStart();setTimeout(function(){if(!S.rtOK)rtStart()},3000);
  clearInterval(S.tL);clearInterval(S.tM);clearInterval(S.tF);
  S.tL=setInterval(function(){if(!document.hidden&&!S.rtOK)loadThreads()},6000);
  S.tM=setInterval(function(){if(S.peer&&!document.hidden)loadMsgs(false)},4000);
  S.tF=setInterval(function(){if(S.peer&&!document.hidden)loadMsgs(true)},20000);
 }
 
-/* realtime: new messages land instantly (broadcast from a db trigger); polling is the fallback */
+/* realtime: new messages land instantly; polling above is only the fallback */
 function rtStart(){
  if(!window.supabase||!window.supabase.createClient)return;
  var sess=GA.get();if(!sess)return;
@@ -279,7 +279,129 @@ function rtStart(){
   }).catch(function(){});
  }catch(e){}
 }
+function loadThreads(){
+ GA.rpc('c_threads').then(function(rows){
+   S.threads=rows||[];
+   if($('ppl').classList.contains('hide'))renderThreads();
+   var tot=0;S.threads.forEach(function(t){tot+=Number(t.unread||0)});
+   document.title=(tot?'('+tot+') ':'')+'Wavo';
+ }).catch(function(){});
+}
+function renderThreads(){
+ var h='';
+ if(!S.threads.length){h='<div class="empty">مفيش محادثات لسه.<br>اضغط + واختار حد تبدأ تكلمه.</div>'}
+ S.threads.forEach(function(t){
+   var u=Number(t.unread||0);
+   h+='<div class="row'+(S.peer&&S.peer.id===t.peer_id?' on':'')+'" data-id="'+esc(t.peer_id)+'" data-nm="'+esc(t.peer_name)+'">'
+    +'<div class="av">'+esc(ini(t.peer_name))+'</div>'
+    +'<div class="txt"><div class="top"><div class="nm">'+esc(t.peer_name)+'</div><div class="tm">'+esc(daylbl(t.at))+'</div></div>'
+    +'<div class="lb">'+(t.from_me?'<span class="tk">'+(t.seen?'✓✓':'✓')+'</span>':'')+'<span>'+esc(t.body)+'</span></div></div>'
+    +(u?'<div class="badge">'+u+'</div>':'')+'</div>';
+ });
+ $('list').innerHTML=h;bindRows($('list'));
+}
+function bindRows(el){
+ [].forEach.call(el.querySelectorAll('.row'),function(r){
+   r.onclick=function(){open({id:r.getAttribute('data-id'),name:r.getAttribute('data-nm')})};
+ });
+}
+/* people */
+function loadPeople(){
+ GA.rpc('c_people').then(function(rows){S.people=rows||[];if(!$('ppl').classList.contains('hide'))renderPeople($('q').value)}).catch(function(){});
+}
+function renderPeople(q){
+ q=(q||'').trim().toLowerCase();
+ var rows=S.people.filter(function(p){return !q||String(p.name||'').toLowerCase().indexOf(q)>=0||String(p.email||'').toLowerCase().indexOf(q)>=0});
+ var h='';
+ if(!rows.length){h='<div class="empty">مفيش حد مطابق. الناس اللي لسه مستنية موافقة مش بيظهروا هنا.</div>'}
+ rows.forEach(function(p){
+   h+='<div class="row" data-id="'+esc(p.id)+'" data-nm="'+esc(p.name)+'"><div class="av">'+esc(ini(p.name))+'</div>'
+    +'<div class="txt"><div class="top"><div class="nm">'+esc(p.name)+'</div></div>'
+    +'<div class="lb"><span dir="ltr">'+esc(ph(p.phone))+'</span></div></div>'
+    +(Number(p.unread||0)?'<div class="badge">'+p.unread+'</div>':'')+'</div>';
+ });
+ $('ppl').innerHTML=h;bindRows($('ppl'));
+}
+$('q').oninput=function(){
+ var q=this.value;
+ if(q.trim()){$('ppl').classList.remove('hide');$('list').classList.add('hide');renderPeople(q)}
+ else{$('ppl').classList.add('hide');$('list').classList.remove('hide');renderThreads()}
+};
+$('btnNew').onclick=function(){$('ppl').classList.remove('hide');$('list').classList.add('hide');$('q').focus();renderPeople($('q').value)};
+$('back').onclick=function(){document.body.classList.remove('open');$('conv').classList.add('hide');$('empty').classList.remove('hide');renderThreads()};
 
+/* conversation */
+function open(p){
+ S.peer=p;S.lastId=0;
+ $('pname').textContent=p.name||ph(p.phone)||'';
+ $('pav').textContent=ini(p.name||ph(p.phone));
+ var known=(S.people||[]).filter(function(x){return x.id===p.id})[0];
+ $('pstat').textContent=known?ph(known.phone):'';
+ $('msgs').innerHTML='';
+ var cached=cachedMsgs(p.id);
+ if(cached&&cached.length){cached.forEach(function(m){var n=bubble(m);n.setAttribute('data-k',keyOf(m));$('msgs').appendChild(n)});scrollBottom()}
+ $('empty').classList.add('hide');$('conv').classList.remove('hide');
+ document.body.classList.add('open');
+ $('ppl').classList.add('hide');$('list').classList.remove('hide');$('q').value='';
+ renderThreads();loadMsgs(true);
+}
+function sysLine(at){var d=document.createElement('div');d.className='sys';d.textContent='الإدارة فتحت المحادثة دي '+hhmm(at)+' - '+daylbl(at);return d}
+function keyOf(m){return m.kind==='notice'?('n'+new Date(m.at).getTime()):('m'+m.id)}
+function tickOf(m){if(!m.from_me)return '';if(m.pending)return '⏱';if(m.seen)return '✓✓';if(m.delivered)return '✓✓';return '✓'}
+function tickCls(m){if(m.seen)return 'tk read';if(m.delivered)return 'tk';return 'tk'}
+function bubble(m){
+ var d=document.createElement('div');
+ if(m.kind==='notice'){d.className='sys';d.textContent=m.body;}
+ else{
+  d.className='bub '+(m.from_me?'out':'in')+(m.pending?' pend':'');
+  d.innerHTML='<span class="t">'+esc(m.body)+'</span><span class="meta"><span class="tm">'+esc(hhmm(m.at))+'</span>'+(m.from_me?'<span class="'+tickCls(m)+'">'+tickOf(m)+'</span>':'')+'</span>';
+ }
+ d.setAttribute('data-t',String(new Date(m.at).getTime()));
+ return d;
+}
+function smoothBottom(){var m=$('msgs');try{m.scrollTo({top:m.scrollHeight,behavior:'smooth'})}catch(e){m.scrollTop=m.scrollHeight}}
+function cacheMsgs(pid,rows){try{localStorage.setItem('wc_'+pid,JSON.stringify(rows.filter(function(m){return m.kind!=='notice'}).slice(-60)))}catch(e){}}
+function cachedMsgs(pid){try{return JSON.parse(localStorage.getItem('wc_'+pid)||'null')}catch(e){return null}}
+function appendRow(m){
+ var box=$('msgs');var k=keyOf(m);
+ if(box.querySelector('[data-k="'+k+'"]'))return;
+ [].forEach.call(box.querySelectorAll('[data-tmp]'),function(n){if(n.getAttribute('data-tmp')===m.body)n.remove()});
+ var n=bubble(m);n.setAttribute('data-k',k);box.appendChild(n);smoothBottom();
+}
+function markTick(id,field){
+ var box=$('msgs');var n=box.querySelector('[data-k="m'+id+'"]');if(!n)return;
+ var tk=n.querySelector('.tk');if(!tk)return;
+ var m={from_me:true,delivered:true,seen:field==='seen'};
+ tk.textContent=tickOf(m);tk.className=tickCls(m);
+}
+function renderRows(rows){
+ var box=$('msgs');
+ var near=(box.scrollHeight-box.scrollTop-box.clientHeight)<90;
+ var stale={};
+ [].forEach.call(box.children,function(n){var k=n.getAttribute('data-k');if(k)stale[k]=1});
+ var order=[];
+ rows.forEach(function(m){
+   var k=keyOf(m),n=null;
+   if(stale[k]){n=box.querySelector('[data-k="'+k+'"]');delete stale[k];
+     if(n){var tk=n.querySelector('.tk');if(tk){var t=tickOf(m),c=tickCls(m);if(tk.textContent!==t)tk.textContent=t;if(tk.className!==c)tk.className=c}}
+   }else{n=bubble(m);n.setAttribute('data-k',k);box.appendChild(n)}
+   order.push(n);
+ });
+ [].forEach.call(box.children.slice(),function(n){
+   if(n.hasAttribute('data-tmp')){
+     var txt=n.getAttribute('data-tmp');
+     if(rows.some(function(m){return m.from_me&&m.kind!=='notice'&&m.body===txt}))n.remove();
+     return;
+   }
+   var k=n.getAttribute('data-k');
+   if(k&&stale[k])n.remove();
+ });
+ var kids=[].slice.call(box.children);
+ var same=kids.length===order.length;
+ if(same){for(var i=0;i<order.length;i++){if(kids[i]!==order[i]){same=false;break}}}
+ if(!same)order.forEach(function(n){box.appendChild(n)});
+ if(near)smoothBottom();
+}
 function loadMsgs(full){
  if(!S.peer||S.busy)return;
  S.busy=true;
