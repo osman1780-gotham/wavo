@@ -1,3 +1,18 @@
+function loadMsgs(full){
+ if(!S.peer||S.busy)return;
+ S.busy=true;
+ GA.rpc('c_msgs',{p_with:S.peer.id,p_after:0}).then(function(rows){
+   S.busy=false;rows=rows||[];
+   var box=$('msgs'),atBottom=(box.scrollHeight-box.scrollTop-box.clientHeight)<90;
+   var items=rows.map(function(m){return {t:new Date(m.at).getTime(),el:bubble(m)}});
+   items.sort(function(a,b){return a.t-b.t});
+   box.innerHTML='';
+   items.forEach(function(i){box.appendChild(i.el)});
+   S.lastId=0;
+   if(atBottom||rows.length)scrollBottom();
+   if(rows.filter(function(m){return !m.from_me&&m.kind!=='notice'}).length){GA.rpc('c_seen',{p_with:S.peer.id}).catch(function(){});loadThreads()}
+ }).catch(function(){S.busy=false});
+}
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -111,7 +126,6 @@ input,textarea{font-family:inherit}
       <button id="go" type="submit">دخول</button>
     </form>
     <div id="err"></div>
-    <div class="disc">الإدارة تقدر تراجع المحادثات في أي وقت. أي فتح لمحادثة بيتسجل وبيظهر للطرفين جوه الشات.</div>
   </div>
 </div>
 
@@ -132,7 +146,6 @@ input,textarea{font-family:inherit}
       <div class="acts"><button id="btnNew" type="button" title="محادثة جديدة">+</button><button id="btnOut" type="button">خروج</button></div>
     </header>
     <div class="search"><input id="q" placeholder="ابحث بالاسم أو الرقم" autocomplete="off"></div>
-    <div class="disc" style="margin:0;padding:6px 12px;border-top:none;border-bottom:1px solid var(--line)">الإدارة تقدر تراجع المحادثات</div>
     <div id="list" class="list"></div>
     <div id="ppl" class="list hide"></div>
   </aside>
@@ -299,6 +312,7 @@ function open(p){
 }
 function sysLine(at){var d=document.createElement('div');d.className='sys';d.textContent='الإدارة فتحت المحادثة دي '+hhmm(at)+' - '+daylbl(at);return d}
 function bubble(m){
+ if(m.kind==='notice'){var n=document.createElement('div');n.className='sys';n.textContent=m.body;return n}
  var d=document.createElement('div');
  d.className='bub '+(m.from_me?'out':'in');
  d.setAttribute('data-id',m.id);
