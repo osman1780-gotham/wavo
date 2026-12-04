@@ -104,7 +104,7 @@ input,textarea{font-family:inherit}
     <div class="tabs"><button id="t1" class="on" type="button">دخول</button><button id="t2" type="button">حساب جديد</button></div>
     <form id="f">
       <input id="nm" type="text" placeholder="الاسم" autocomplete="name" style="display:none">
-      <input id="em" type="email" placeholder="الإيميل" autocomplete="username" inputmode="email" dir="ltr" required>
+      <input id="em" type="tel" placeholder="رقم الموبايل" autocomplete="username" inputmode="tel" dir="ltr" required>
       <input id="pw" type="password" placeholder="الباسورد (8 حروف على الأقل)" autocomplete="current-password" required>
       <button id="go" type="submit">دخول</button>
     </form>
@@ -128,7 +128,7 @@ input,textarea{font-family:inherit}
       <div class="me"><div class="av" id="myav">؟</div><div><b id="myname">-</b><small id="myemail"></small></div></div>
       <div class="acts"><button id="btnNew" type="button" title="محادثة جديدة">+</button><button id="btnOut" type="button">خروج</button></div>
     </header>
-    <div class="search"><input id="q" placeholder="ابحث بالاسم أو الإيميل" autocomplete="off"></div>
+    <div class="search"><input id="q" placeholder="ابحث بالاسم أو الرقم" autocomplete="off"></div>
     <div id="list" class="list"></div>
     <div id="ppl" class="list hide"></div>
   </aside>
@@ -157,6 +157,9 @@ var $=function(i){return document.getElementById(i)};
 var S={me:null,peer:null,lastId:0,mode:'in',people:[],threads:[],tL:null,tM:null,tF:null,busy:false};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function ini(s){s=String(s||'').trim();return s?s.charAt(0).toUpperCase():'؟'}
+function nph(s){var x=String(s||'').replace(/[^0-9]/g,'');if(!x)return '';if(x.slice(0,2)==='00')x=x.slice(2);if(x.length===10&&x.charAt(0)==='1')x='20'+x;return x}
+function ph(p){return p?('+'+p):''}
+function wsignup(phone,name,pw){return fetch(GA.url+'/rest/v1/rpc/w_signup',{method:'POST',headers:{apikey:GA.key,'Content-Type':'application/json'},body:JSON.stringify({p_phone:phone,p_name:name,p_pw:pw})}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error((j&&j.message)||'signup failed');return true})})}
 function hhmm(t){try{var d=new Date(t),p=function(n){return n<10?'0'+n:''+n};return p(d.getHours())+':'+p(d.getMinutes())}catch(e){return ''}}
 function daylbl(t){try{var d=new Date(t),n=new Date();if(d.toDateString()===n.toDateString())return hhmm(t);
  var y=new Date(n.getTime()-864e5);if(d.toDateString()===y.toDateString())return 'امبارح';
@@ -169,21 +172,31 @@ function say(t,ok){$('err').textContent=t||'';$('err').className=ok?'ok':''}
 /* auth */
 function setMode(m){S.mode=m;$('t1').className=m==='in'?'on':'';$('t2').className=m==='up'?'on':'';
  $('go').textContent=m==='in'?'دخول':'إنشاء الحساب';$('nm').style.display=m==='up'?'block':'none';
- $('pw').autocomplete=m==='in'?'current-password':'new-password';say('')}
+ $('pw').autocomplete=m==='in'?'current-password':'new-password';
+$('em').placeholder=m==='in'?'رقم الموبايل':'رقم الموبايل (مثال 01012345678)';
+$('em').autocomplete=m==='in'?'username':'tel';say('')}
 $('t1').onclick=function(){setMode('in')};
 $('t2').onclick=function(){setMode('up')};
 $('f').onsubmit=function(e){e.preventDefault();
- var em=$('em').value.trim(),pw=$('pw').value,nm=$('nm').value.trim();
- if(!em||!pw){say('اكتب الإيميل والباسورد');return}
+ var ph0=$('em').value.trim(),pw=$('pw').value,nm=$('nm').value.trim();
+ if(!ph0||!pw){say('اكتب رقم الموبايل والباسورد');return}
  if(S.mode==='up'&&nm.length<2){say('اكتب اسمك');return}
  $('go').disabled=true;say('');
- var p=(S.mode==='in')?GA.signIn(em,pw):GA.signUp(em,pw,{full_name:nm});
- p.then(function(r){
-   if(r&&r.pending){$('go').disabled=false;show('pend');
-     $('pt').textContent='تأكد من إيميلك الأول';
-     $('pd').textContent='وصلتك رسالة على '+em+' فيها لينك تأكيد. بعد ما تأكد الإيميل، استنى موافقة الإدارة وبعدين ادخل.';return}
-   boot();
- }).catch(function(x){say(x.message||'حصل خطأ');$('go').disabled=false});
+ var p;
+ if(S.mode==='up'){
+   p=wsignup(ph0,nm,pw).then(function(){return GA.signIn(nph(ph0)+'@phone.wavo',pw)});
+ }else{
+   p=GA.signIn(nph(ph0)+'@phone.wavo',pw);
+ }
+ p.then(function(){boot()}).catch(function(x){
+   var m=String((x&&x.message)||'');
+   var msg=m==='phone exists'?'الرقم ده متسجل قبل كده، جرّب تدخل':
+     (m==='invalid phone'?'اكتب رقم موبايل صحيح (مثال 01012345678)':
+     (m==='weak password'?'الباسورد لازم 8 حروف على الأقل':
+     (m==='invalid name'?'اكتب اسمك':
+     (/الإيميل|invalid_credentials/i.test(m)?'الرقم أو الباسورد غلط':(m||'حصل خطأ')))));
+   say(msg);$('go').disabled=false;
+ });
 };
 $('pr').onclick=function(){boot()};
 $('lo').onclick=$('btnOut').onclick=function(){GA.logout().then(function(){location.reload()})};
@@ -205,9 +218,9 @@ function boot(){
 }
 function enter(){
  show('app');
- $('myname').textContent=S.me.name||S.me.email;
- $('myemail').textContent=S.me.email;
- $('myav').textContent=ini(S.me.name||S.me.email);
+ $('myname').textContent=S.me.name||ph(S.me.phone);
+ $('myemail').textContent=ph(S.me.phone);
+ $('myav').textContent=ini(S.me.name||ph(S.me.phone));
  loadThreads();loadPeople();
  clearInterval(S.tL);clearInterval(S.tM);clearInterval(S.tF);
  S.tL=setInterval(loadThreads,6000);
@@ -254,7 +267,7 @@ function renderPeople(q){
  rows.forEach(function(p){
    h+='<div class="row" data-id="'+esc(p.id)+'" data-nm="'+esc(p.name)+'"><div class="av">'+esc(ini(p.name))+'</div>'
     +'<div class="txt"><div class="top"><div class="nm">'+esc(p.name)+'</div></div>'
-    +'<div class="lb"><span dir="ltr">'+esc(p.email)+'</span></div></div>'
+    +'<div class="lb"><span dir="ltr">'+esc(ph(p.phone))+'</span></div></div>'
     +(Number(p.unread||0)?'<div class="badge">'+p.unread+'</div>':'')+'</div>';
  });
  $('ppl').innerHTML=h;bindRows($('ppl'));
@@ -270,10 +283,10 @@ $('back').onclick=function(){document.body.classList.remove('open');S.peer=null;
 /* conversation */
 function open(p){
  S.peer=p;S.lastId=0;
- $('pname').textContent=p.name||p.email||'';
- $('pav').textContent=ini(p.name||p.email);
+ $('pname').textContent=p.name||ph(p.phone)||'';
+ $('pav').textContent=ini(p.name||ph(p.phone));
  var known=(S.people||[]).filter(function(x){return x.id===p.id})[0];
- $('pstat').textContent=known?known.email:'';
+ $('pstat').textContent=known?ph(known.phone):'';
  $('msgs').innerHTML='';
  $('empty').classList.add('hide');$('conv').classList.remove('hide');
  document.body.classList.add('open');
