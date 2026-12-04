@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#04060a">
+<title>لوحة تحكم Wavo</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:18px 14px;font-family:Tahoma,Arial,sans-serif;background:#0b141a;color:#e9edef;text-align:center}
+h1{margin:6px 0 2px;font-size:22px;color:#25d366}
+small.s{display:block;font-size:10px;letter-spacing:3px;color:#8696a0;margin-bottom:16px;direction:ltr}
+.box{max-width:400px;margin:0 auto;background:#111b21;border:1px solid #22303a;border-radius:18px;padding:16px}
+input{width:100%;height:46px;margin:6px 0;padding:0 12px;font-size:16px;font-family:inherit;color:#fff;background:#202c33;border:1px solid #2a3942;border-radius:12px}
+input:focus{outline:none;border-color:#00a884}
+button{font-family:inherit;font-size:14px;font-weight:700;color:#fff;background:#202c33;border:1px solid #2a3942;border-radius:10px;height:34px;padding:0 10px;cursor:pointer;touch-action:manipulation}
+button.pri{background:#00a884;color:#0b141a;border-color:#00a884}
+button.dan{color:#ff8a8a}
+#go{width:100%;height:48px;margin-top:8px;font-size:17px;background:#00a884;color:#0b141a;border-color:#00a884}
+#msg{min-height:20px;margin-top:10px;font-size:13px;color:#ff6b6b}
+.wrap{max-width:1000px;margin:0 auto}
+.bar{display:flex;gap:8px;justify-content:center;margin-bottom:14px;flex-wrap:wrap}
+.stats{display:flex;gap:10px;justify-content:center;margin-bottom:14px;flex-wrap:wrap}
+.stat{background:#111b21;border:1px solid #22303a;border-radius:14px;padding:10px 16px;min-width:110px}
+.stat b{display:block;font-size:22px;color:#25d366}
+.stat span{font-size:11px;color:#8696a0}
+.tbl{overflow-x:auto;background:#111b21;border:1px solid #22303a;border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:820px}
+th,td{padding:9px 10px;border-bottom:1px solid #1c2a33;text-align:right;white-space:nowrap}
+th{color:#25d366;font-size:12px;font-weight:700}
+td.em{direction:ltr;text-align:left;color:#8696a0}
+.acts{display:flex;gap:6px;justify-content:flex-end}
+.st{font-size:12px;font-weight:700}
+.st.ok{color:#6ee7a0}.st.pend{color:#25d366}.st.ban{color:#ff7b7b}
+.empty{padding:26px;color:#8696a0;font-size:13px}
+</style>
+</head>
+<body>
+<div id="login">
+  <h1>لوحة تحكم Wavo</h1>
+  <small class="s">WAVO ADMIN</small>
+  <div class="box">
+    <input id="em" type="email" placeholder="إيميل الأدمن" dir="ltr">
+    <input id="pw" type="password" placeholder="الباسورد">
+    <button id="go" type="button">دخول</button>
+    <div id="msg"></div>
+  </div>
+</div>
+
+<div id="panel" style="display:none">
+  <div class="wrap">
+    <h1>لوحة تحكم Wavo</h1>
+    <small class="s">WAVO ADMIN</small>
+    <div class="stats">
+      <div class="stat"><b id="sAll">0</b><span>كل المستخدمين</span></div>
+      <div class="stat"><b id="sPend">0</b><span>مستنيين موافقة</span></div>
+      <div class="stat"><b id="sBan">0</b><span>موقوفين</span></div>
+      <div class="stat"><b id="sMsg">0</b><span>رسائل مبعوتة</span></div>
+    </div>
+    <div class="bar"><button id="rf" class="pri" type="button">تحديث</button><button id="out" type="button">خروج</button></div>
+    <div class="tbl"><table>
+      <thead><tr><th>الاسم</th><th>الإيميل</th><th>الحالة</th><th>رسائل</th><th>سجّل</th><th>آخر ظهور</th><th>إجراءات</th></tr></thead>
+      <tbody id="tb"><tr><td colspan="7" class="empty">جاري التحميل...</td></tr></tbody>
+    </table></div>
+  </div>
+</div>
+
+<script src="auth.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function dt(t){try{var d=new Date(t);if(isNaN(d))return '-';var p=function(n){return n<10?'0'+n:''+n};
+ return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())}catch(e){return '-'}}
+function say(t,ok){$('msg').textContent=t||'';$('msg').style.color=ok?'#6ee7a0':'#ff6b6b'}
+
+$('go').onclick=function(){
+ var em=$('em').value.trim(),pw=$('pw').value;
+ if(!em||!pw){say('اكتب الإيميل والباسورد');return}
+ $('go').disabled=true;
+ GA.signIn(em,pw).then(function(){return GA.rpc('c_admin_users')}).then(function(rows){
+   $('go').disabled=false;$('login').style.display='none';$('panel').style.display='block';draw(rows);
+ }).catch(function(e){
+   $('go').disabled=false;
+   say(String(e.message)==='rpc'?'الحساب ده مش أدمن':'الإيميل أو الباسورد غلط');
+ });
+};
+$('out').onclick=function(){GA.logout().then(function(){location.reload()})};
+$('rf').onclick=load;
+
+function load(){
+ GA.rpc('c_admin_users').then(draw).catch(function(e){
+   if(String(e.message)==='rpc'){$('login').style.display='block';$('panel').style.display='none';say('الحساب ده مش أدمن')}
+ });
+}
+function draw(rows){
+ rows=rows||[];
+ $('login').style.display='none';$('panel').style.display='block';
+ var all=rows.length,pend=0,ban=0,msg=0;
+ var h='';
+ rows.forEach(function(u){
+   if(!u.approved)pend++;
+   if(u.banned)ban++;
+   msg+=Number(u.msgs||0);
+   var st=u.banned?'<span class="st ban">موقوف</span>':(u.approved?'<span class="st ok">موافَق عليه</span>':'<span class="st pend">مستني موافقة</span>');
+   h+='<tr><td>'+esc(u.name||'-')+'</td><td class="em">'+esc(u.email)+'</td><td>'+st+'</td><td>'+Number(u.msgs||0)+'</td>'
+     +'<td>'+esc(dt(u.created_at))+'</td><td>'+esc(dt(u.last_seen))+'</td>'
+     +'<td><div class="acts">'
+     +(u.approved?'<button data-a="appr" data-id="'+esc(u.id)+'" data-v="0">إلغاء الموافقة</button>':'<button class="pri" data-a="appr" data-id="'+esc(u.id)+'" data-v="1">موافقة</button>')
+     +(u.banned?'<button data-a="ban" data-id="'+esc(u.id)+'" data-v="0">فك الإيقاف</button>':'<button data-a="ban" data-id="'+esc(u.id)+'" data-v="1">إيقاف</button>')
+     +'<button class="dan" data-a="del" data-id="'+esc(u.id)+'" data-em="'+esc(u.email)+'">حذف</button>'
+     +'</div></td></tr>';
+ });
+ $('sAll').textContent=all;$('sPend').textContent=pend;$('sBan').textContent=ban;$('sMsg').textContent=msg;
+ $('tb').innerHTML=h||'<tr><td colspan="7" class="empty">مفيش مستخدمين لسه</td></tr>';
+ [].forEach.call($('tb').querySelectorAll('button'),function(b){
+   b.onclick=function(){
+     var a=b.getAttribute('data-a'),id=b.getAttribute('data-id');
+     if(a==='del'){
+       if(!confirm('تحذف حساب '+b.getAttribute('data-em')+' وكل رسائله؟ مش هينفع ترجع.'))return;
+       GA.rpc('c_admin_delete',{p_uid:id}).then(load).catch(function(){alert('مش قادر أحذف')});
+       return;
+     }
+     var v=b.getAttribute('data-v')==='1';
+     var fn=a==='appr'?'c_admin_approve':'c_admin_ban';
+     var args=a==='appr'?{p_uid:id,p_ok:v}:{p_uid:id,p_ok:v};
+     GA.rpc(fn,args).then(load).catch(function(){alert('مش قادر أنفذ')});
+   };
+ });
+}
+
+(function(){
+ if(!GA.get()){return}
+ GA.rpc('c_admin_users').then(function(rows){$('login').style.display='none';$('panel').style.display='block';draw(rows)}).catch(function(){});
+})();
+</script>
+</body>
+</html>
