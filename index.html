@@ -83,7 +83,8 @@ input,textarea{font-family:inherit}
 .bub.in{align-self:flex-start;background:var(--inb);border:1px solid var(--inbb);border-bottom-right-radius:3px}
 .bub.out{align-self:flex-end;background:var(--out);border:1px solid var(--outb);border-bottom-left-radius:3px;color:var(--txt)}
 .bub .meta{display:flex;align-items:center;gap:4px;justify-content:flex-end;font-size:10px;color:var(--dim);margin-top:3px}
-.bub.out .meta .tk{color:var(--accent2)}
+.bub .meta .tk{color:var(--dim);letter-spacing:-1px}
+.bub .meta .tk.read{color:#53bdeb}
 .bub.pend{opacity:.65}
 .composer{display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
 .composer textarea{flex:1 1 auto;min-height:42px;max-height:120px;padding:10px 12px;font-size:16px;color:var(--txt);background:var(--field);border:1px solid var(--fieldb);border-radius:12px;resize:none;line-height:1.4}
@@ -325,7 +326,7 @@ $('q').oninput=function(){
  else{$('ppl').classList.add('hide');$('list').classList.remove('hide');renderThreads()}
 };
 $('btnNew').onclick=function(){$('ppl').classList.remove('hide');$('list').classList.add('hide');$('q').focus();renderPeople($('q').value)};
-$('back').onclick=function(){document.body.classList.remove('open');S.peer=null;$('conv').classList.add('hide');$('empty').classList.remove('hide');renderThreads()};
+$('back').onclick=function(){document.body.classList.remove('open');$('conv').classList.add('hide');$('empty').classList.remove('hide');renderThreads()};
 
 /* conversation */
 function open(p){
@@ -335,41 +336,78 @@ function open(p){
  var known=(S.people||[]).filter(function(x){return x.id===p.id})[0];
  $('pstat').textContent=known?ph(known.phone):'';
  $('msgs').innerHTML='';
+ var cached=cachedMsgs(p.id);
+ if(cached&&cached.length){cached.forEach(function(m){var n=bubble(m);n.setAttribute('data-k',keyOf(m));$('msgs').appendChild(n)});scrollBottom()}
  $('empty').classList.add('hide');$('conv').classList.remove('hide');
  document.body.classList.add('open');
  $('ppl').classList.add('hide');$('list').classList.remove('hide');$('q').value='';
  renderThreads();loadMsgs(true);
 }
 function sysLine(at){var d=document.createElement('div');d.className='sys';d.textContent='الإدارة فتحت المحادثة دي '+hhmm(at)+' - '+daylbl(at);return d}
+function keyOf(m){return m.kind==='notice'?('n'+new Date(m.at).getTime()):('m'+m.id)}
+function tickOf(m){if(!m.from_me)return '';if(m.pending)return '⏱';if(m.seen)return '✓✓';if(m.delivered)return '✓✓';return '✓'}
+function tickCls(m){if(m.seen)return 'tk read';if(m.delivered)return 'tk';return 'tk'}
 function bubble(m){
- if(m.kind==='notice'){var n=document.createElement('div');n.className='sys';n.textContent=m.body;return n}
  var d=document.createElement('div');
- d.className='bub '+(m.from_me?'out':'in')+(m.pending?' pend':'');
- d.setAttribute('data-id',m.id);
- d.innerHTML='<span class="t">'+esc(m.body)+'</span><span class="meta"><span class="tm">'+esc(hhmm(m.at))+'</span>'+(m.from_me?'<span class="tk">'+(m.seen?'✓✓':'✓')+'</span>':'')+'</span>';
+ if(m.kind==='notice'){d.className='sys';d.textContent=m.body;}
+ else{
+  d.className='bub '+(m.from_me?'out':'in')+(m.pending?' pend':'');
+  d.innerHTML='<span class="t">'+esc(m.body)+'</span><span class="meta"><span class="tm">'+esc(hhmm(m.at))+'</span>'+(m.from_me?'<span class="'+tickCls(m)+'">'+tickOf(m)+'</span>':'')+'</span>';
+ }
+ d.setAttribute('data-t',String(new Date(m.at).getTime()));
  return d;
+}
+function smoothBottom(){var m=$('msgs');try{m.scrollTo({top:m.scrollHeight,behavior:'smooth'})}catch(e){m.scrollTop=m.scrollHeight}}
+function cacheMsgs(pid,rows){try{localStorage.setItem('wc_'+pid,JSON.stringify(rows.filter(function(m){return m.kind!=='notice'}).slice(-60)))}catch(e){}}
+function cachedMsgs(pid){try{return JSON.parse(localStorage.getItem('wc_'+pid)||'null')}catch(e){return null}}
+function renderRows(rows){
+ var box=$('msgs');
+ var near=(box.scrollHeight-box.scrollTop-box.clientHeight)<90;
+ var stale={};
+ [].forEach.call(box.children,function(n){var k=n.getAttribute('data-k');if(k)stale[k]=1});
+ var order=[];
+ rows.forEach(function(m){
+   var k=keyOf(m),n=null;
+   if(stale[k]){n=box.querySelector('[data-k="'+k+'"]');delete stale[k];
+     if(n){var tk=n.querySelector('.tk');if(tk){var t=tickOf(m),c=tickCls(m);if(tk.textContent!==t)tk.textContent=t;if(tk.className!==c)tk.className=c}}
+   }else{n=bubble(m);n.setAttribute('data-k',k);box.appendChild(n)}
+   order.push(n);
+ });
+ [].forEach.call(box.children.slice(),function(n){
+   if(n.hasAttribute('data-tmp')){
+     var txt=n.getAttribute('data-tmp');
+     if(rows.some(function(m){return m.from_me&&m.kind!=='notice'&&m.body===txt}))n.remove();
+     return;
+   }
+   var k=n.getAttribute('data-k');
+   if(k&&stale[k])n.remove();
+ });
+ var kids=[].slice.call(box.children);
+ var same=kids.length===order.length;
+ if(same){for(var i=0;i<order.length;i++){if(kids[i]!==order[i]){same=false;break}}}
+ if(!same)order.forEach(function(n){box.appendChild(n)});
+ if(near)smoothBottom();
 }
 function loadMsgs(full){
  if(!S.peer||S.busy)return;
  S.busy=true;
- GA.rpc('c_msgs',{p_with:S.peer.id,p_after:0}).then(function(rows){
+ var pid=S.peer.id;
+ GA.rpc('c_msgs',{p_with:pid,p_after:0}).then(function(rows){
    S.busy=false;rows=rows||[];
-   var box=$('msgs'),atBottom=(box.scrollHeight-box.scrollTop-box.clientHeight)<90;
-   var items=rows.map(function(m){return {t:new Date(m.at).getTime(),el:bubble(m)}});
-   items.sort(function(a,b){return a.t-b.t});
-   box.innerHTML='';
-   items.forEach(function(i){box.appendChild(i.el)});
-   S.lastId=0;
-   if(atBottom||rows.length)scrollBottom();
-   if(rows.filter(function(m){return !m.from_me&&m.kind!=='notice'}).length){GA.rpc('c_seen',{p_with:S.peer.id}).catch(function(){});loadThreads()}
+   if(!S.peer||S.peer.id!==pid)return;
+   renderRows(rows);
+   cacheMsgs(pid,rows);
+   var unread=rows.filter(function(m){return m.kind!=='notice'&&!m.from_me&&!m.seen});
+   if(unread.length){GA.rpc('c_seen',{p_with:pid}).catch(function(){});loadThreads()}
  }).catch(function(){S.busy=false});
 }
 function sendMsg(){
  var t=$('inp').value.trim();
  if(!t||!S.peer)return;
  $('inp').value='';$('inp').style.height='42px';
- var tmp={id:'tmp'+Date.now(),body:t,at:new Date().toISOString(),from_me:true,seen:false,pending:true};
- $('msgs').appendChild(bubble(tmp));scrollBottom();
+ var tmp={id:'tmp'+Date.now(),body:t,at:new Date().toISOString(),from_me:true,seen:false,delivered:false,pending:true};
+ var tn=bubble(tmp);tn.setAttribute('data-k','tmp'+Date.now());tn.setAttribute('data-tmp',t);
+ $('msgs').appendChild(tn);smoothBottom();
  GA.rpc('c_send',{p_to:S.peer.id,p_body:t}).then(function(){return loadMsgs(true)}).then(function(){loadThreads()}).catch(function(e){
    $('inp').value=t;
    alert(String(e.message)==='recipient unavailable'?'الحساب ده مش متاح دلوقتي':'مش قادر أبعت الرسالة');
