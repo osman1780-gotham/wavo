@@ -251,7 +251,7 @@ function enter(){
  loadThreads();loadPeople();rtStart();
  clearInterval(S.tL);clearInterval(S.tM);clearInterval(S.tF);
  S.tL=setInterval(function(){if(!document.hidden&&!S.rtOK)loadThreads()},6000);
- S.tM=setInterval(function(){if(S.peer&&!document.hidden&&!S.rtOK)loadMsgs(false)},3000);
+ S.tM=setInterval(function(){if(S.peer&&!document.hidden)loadMsgs(false)},4000);
  S.tF=setInterval(function(){if(S.peer&&!document.hidden)loadMsgs(true)},20000);
 }
 
@@ -267,10 +267,16 @@ function rtStart(){
   S.rtCh=S.rt.channel('cm'+S.me.id)
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'cm'},function(p){
      var row=p&&p.new||{};if(!row.id)return;
-     if(row.r===S.me.id||row.s===S.me.id){
-       if(S.peer&&(row.s===S.peer.id||row.r===S.peer.id))loadMsgs(true);
-       loadThreads();
+     if(row.r!==S.me.id&&row.s!==S.me.id)return;
+     if(S.peer&&(row.s===S.peer.id||row.r===S.peer.id)){
+       appendRow({id:row.id,body:row.b,at:row.created_at,from_me:row.s===S.me.id,seen:false,delivered:row.delivered_at?true:false,kind:'msg'});
+       setTimeout(function(){loadMsgs(true)},800);
      }
+     loadThreads();
+   })
+   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'cm'},function(p){
+     var row=p&&p.new||{};if(!row.id)return;
+     if(row.s===S.me.id){markTick(row.id,row.seen_at?'seen':'delivered');}
    })
    .subscribe(function(st){S.rtOK=(st==='SUBSCRIBED');});
  }catch(e){}
@@ -360,6 +366,18 @@ function bubble(m){
 function smoothBottom(){var m=$('msgs');try{m.scrollTo({top:m.scrollHeight,behavior:'smooth'})}catch(e){m.scrollTop=m.scrollHeight}}
 function cacheMsgs(pid,rows){try{localStorage.setItem('wc_'+pid,JSON.stringify(rows.filter(function(m){return m.kind!=='notice'}).slice(-60)))}catch(e){}}
 function cachedMsgs(pid){try{return JSON.parse(localStorage.getItem('wc_'+pid)||'null')}catch(e){return null}}
+function appendRow(m){
+ var box=$('msgs');var k=keyOf(m);
+ if(box.querySelector('[data-k="'+k+'"]'))return;
+ [].forEach.call(box.querySelectorAll('[data-tmp]'),function(n){if(n.getAttribute('data-tmp')===m.body)n.remove()});
+ var n=bubble(m);n.setAttribute('data-k',k);box.appendChild(n);smoothBottom();
+}
+function markTick(id,field){
+ var box=$('msgs');var n=box.querySelector('[data-k="m'+id+'"]');if(!n)return;
+ var tk=n.querySelector('.tk');if(!tk)return;
+ var m={from_me:true,delivered:true,seen:field==='seen'};
+ tk.textContent=tickOf(m);tk.className=tickCls(m);
+}
 function renderRows(rows){
  var box=$('msgs');
  var near=(box.scrollHeight-box.scrollTop-box.clientHeight)<90;
