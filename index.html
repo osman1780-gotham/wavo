@@ -138,7 +138,7 @@ input,textarea{font-family:inherit}
   <aside id="side">
     <header>
       <div class="me"><div class="av" id="myav">؟</div><div><b id="myname">-</b><small id="myemail"></small></div></div>
-      <div class="acts"><button id="btnNew" type="button" title="محادثة جديدة">+</button><button id="btnOut" type="button">خروج</button></div>
+      <div class="acts"><button id="btnBell" type="button" title="التنبيهات">🔔</button><button id="btnNew" type="button" title="محادثة جديدة">+</button><button id="btnOut" type="button">خروج</button></div>
     </header>
     <div class="search"><input id="q" placeholder="ابحث بالاسم أو الرقم" autocomplete="off"></div>
     <div id="list" class="list"></div>
@@ -254,7 +254,7 @@ function enter(){
  $('myname').textContent=S.me.name||ph(S.me.phone);
  $('myemail').textContent=ph(S.me.phone);
  $('myav').textContent=ini(S.me.name||ph(S.me.phone));
- loadThreads();loadPeople();rtStart();setTimeout(function(){if(!S.rtOK)rtStart()},3000);
+ loadThreads();loadPeople();rtStart();pushInit();setTimeout(function(){if(!S.rtOK)rtStart()},3000);
  clearInterval(S.tL);clearInterval(S.tM);clearInterval(S.tF);
  S.tL=setInterval(function(){if(!document.hidden&&!S.rtOK)loadThreads()},6000);
  S.tM=setInterval(function(){if(S.peer&&!document.hidden)loadMsgs(false)},4000);
@@ -444,6 +444,41 @@ $('inp').addEventListener('input',function(){this.style.height='42px';this.style
    if(j&&j.code>AndroidApp.versionCode()){$('upd').style.display='block';$('updgo').onclick=function(){location.href='wavo.apk'}}
  }).catch(function(){});
 })();
+/* web push notifications (free, name-only) */
+var VAPID_PUB='BBgQK03tVfCokwwbhBqzS8CJYp3sV7NKjqgDrLbcJDHBawasHY_4Oci4OCMVPINR7zV3hFP_eUQ9Fen__2xhib8';
+function b64u(s){var p=String(s).replace(/-/g,'+').replace(/_/g,'/');while(p.length%4)p+='=';var r=atob(p),u=new Uint8Array(r.length);for(var i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u}
+function bellState(){
+ var b=$('btnBell');if(!b)return;
+ if(!('PushManager' in window)){b.textContent='🔕';b.title='المتصفح ده مش بيدعم التنبيهات';return}
+ if(Notification.permission==='granted'){b.textContent='🔔';b.title='التنبيهات شغالة'}
+ else if(Notification.permission==='denied'){b.textContent='🔕';b.title='التنبيهات مرفوضة من إعدادات المتصفح'}
+ else {b.textContent='🔔';b.title='اضغط لتفعيل التنبيهات'}
+}
+function pushInit(){
+ if(!('serviceWorker' in navigator))return;
+ try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
+ bellState();
+}
+function pushOn(){
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){alert('المتصفح أو التطبيق ده مش بيدعم التنبيهات');return}
+ if(Notification.permission==='denied'){alert('التنبيهات مرفوضة. من إعدادات المتصفح اسمح للموقع بالتنبيهات وجرب تاني.');return}
+ Notification.requestPermission().then(function(p){
+  if(p!=='granted'){bellState();return null}
+  return navigator.serviceWorker.register('sw.js').then(function(reg){
+   return navigator.serviceWorker.ready.then(function(){
+    return reg.pushManager.getSubscription().then(function(sub){
+     if(sub)return sub;
+     return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
+    });
+   });
+  }).then(function(sub){
+   var j=sub.toJSON();
+   return GA.rpc('c_push_sub',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth}).then(function(){return true});
+  }).then(function(ok){if(ok){bellState();alert('التنبيهات اتفعّلت')}}).catch(function(e){alert('مش قادر أفعّل التنبيهات: '+((e&&e.message)||e))});
+ });
+}
+if($('btnBell'))$('btnBell').onclick=pushOn;
+
 boot();
 </script>
 </body>
