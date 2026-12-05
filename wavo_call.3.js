@@ -6,7 +6,7 @@
  d.innerHTML='<div class="cstage">'
   +'<video id="cremote" playsinline autoplay></video>'
   +'<video id="clocal" class="hide" playsinline autoplay muted></video>'
-  +'<div class="cwho"><div class="cav" id="cav">؟</div><div class="cname" id="cname">-</div><div class="cstat" id="cstat"></div></div>'
+  +'<div class="cwho"><div class="cav" id="callav">؟</div><div class="cname" id="cname">-</div><div class="cstat" id="cstat"></div></div>'
   +'</div><div class="cbts" id="cbtns"></div>';
  document.body.appendChild(d);
 })();
@@ -212,7 +212,7 @@ function callStart(kind){
  if(CALL.id){toast('فيه مكالمة شغالة بالفعل');return}
  CALL.dir='out';CALL.kind=kind;CALL.peerId=W.peer.id;CALL.seq=0;CALL.q=[];CALL.accepted=true;CALL.remote=null;
  cEl('cname').textContent=W.peer.name||(W.peer.phone||'')||'';
- cEl('cav').textContent=(String(W.peer.name||'').trim().charAt(0)||'؟');
+ cEl('callav').textContent=(String(W.peer.name||'').trim().charAt(0)||'؟');
  callOpen('ringing');
  callStatus(kind==='video'?'مكالمة فيديو · بيتصل...':'بيتصل...');
  getMedia(kind).then(function(st){
@@ -247,7 +247,7 @@ function checkIncoming(){
   CALL.id=x.id;CALL.dir='in';CALL.kind=x.kind;CALL.peerId=W.peer.id;
   CALL.seq=0;CALL.q=[];CALL.accepted=false;CALL.remote=null;
   cEl('cname').textContent=W.peer.name||(W.peer.phone||'')||'';
-  cEl('cav').textContent=(String(W.peer.name||'').trim().charAt(0)||'؟');
+  cEl('callav').textContent=(String(W.peer.name||'').trim().charAt(0)||'؟');
   callOpen('incoming');
   callStatus(x.kind==='video'?'مكالمة فيديو واردة':'مكالمة صوتية واردة');
   ringStart();startPoll();
