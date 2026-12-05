@@ -280,3 +280,6 @@ function logout(){GA.logout().then(function(){location.reload()})}
 
 /* service worker */
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
+
+/* start */
+try{boot()}catch(e){document.getElementById("boot").textContent="خطأ: "+e.message}
