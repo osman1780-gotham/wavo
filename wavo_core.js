@@ -281,5 +281,12 @@ function logout(){GA.logout().then(function(){location.reload()})}
 /* service worker */
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
 
+/* paint the static chrome icons */
+function paintChrome(){
+ var map={bSearch:'search',bNew:'plus',bMenu:'more',bEmoji:'smile',bAttach:'attach',back:'back',ovBack:'back',lbClose:'close',lbDl:'out'};
+ for(var id in map){var el=$(id);if(el&&!el.firstChild)el.innerHTML=ic(map[id])}
+}
+paintChrome();
+
 /* start */
 try{boot()}catch(e){document.getElementById("boot").textContent="خطأ: "+e.message}
