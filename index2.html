@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b141a">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wavo">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Wavo</title>
+<link rel="stylesheet" href="wavo.css">
+</head>
+<body>
+<div id="boot" class="center">جاري التحميل...</div>
+
+<div id="auth" class="hide">
+  <div class="brand"><div class="logo"><img src="icon-192.png" alt="Wavo" width="64" height="64"></div><h1>Wavo</h1><small>ويفو</small></div>
+  <div class="box">
+    <div class="tabs2"><button id="t1" class="on" type="button">دخول</button><button id="t2" type="button">حساب جديد</button></div>
+    <form id="f" autocomplete="on">
+      <input id="nm" type="text" placeholder="اسمك" class="hide" autocomplete="name">
+      <input id="em" type="tel" inputmode="tel" dir="ltr" placeholder="رقم الموبايل" autocomplete="username">
+      <input id="pw" type="password" dir="ltr" placeholder="الباسورد" autocomplete="current-password">
+      <button id="go" type="submit">دخول</button>
+    </form>
+    <div id="err"></div>
+    <div class="disc">بالدخول انت موافق على شروط الاستخدام وسياسة الخصوصية.</div>
+  </div>
+</div>
+
+<div id="pend" class="center hide">
+  <h2 id="pt" style="font-size:19px;color:var(--accent2);margin:4px 0 10px"></h2>
+  <p id="pd" style="font-size:14px;line-height:1.8;max-width:340px"></p>
+  <button id="pr" style="margin-top:14px;height:46px;padding:0 28px;border-radius:12px;background:var(--accent);color:#0b141a;font-weight:700;font-size:16px">تحديث</button>
+</div>
+
+<div id="app" class="hide">
+  <div id="side">
+    <div class="hdr">
+      <div class="title">ويفو</div>
+      <div class="hbtns">
+        <button id="bSearch" aria-label="بحث"></button>
+        <button id="bNew" aria-label="محادثة جديدة"></button>
+        <button id="bMenu" aria-label="القائمة"></button>
+      </div>
+    </div>
+    <div id="nav">
+      <button data-tab="chats" class="on">المحادثات</button>
+      <button data-tab="groups">الجروبات</button>
+      <button data-tab="updates">التحديثات</button>
+    </div>
+    <div id="list" class="list"></div>
+  </div>
+  <div id="chat">
+    <div id="empty" class="ph0">اختار محادثة من القائمة، أو ابدأ واحدة جديدة.</div>
+    <div id="conv" class="hide">
+      <div class="chead">
+        <button class="back" id="back" aria-label="رجوع"></button>
+        <div class="av sm" id="cav"></div>
+        <div class="who"><b id="cnm"></b><small id="csub"></small></div>
+        <div class="cacts" id="cacts"></div>
+      </div>
+      <div id="pinbar" class="hide"></div>
+      <div id="msgs" class="msgs"></div>
+      <div id="rbar" class="hide"></div>
+      <div id="recbar" class="hide"></div>
+      <div class="composer" id="comp">
+        <button class="ib" id="bEmoji" aria-label="إيموجي"></button>
+        <div class="cf">
+          <button class="ib" id="bAttach" aria-label="إرفاق"></button>
+          <textarea id="ta" rows="1" placeholder="رسالة"></textarea>
+        </div>
+        <button class="send" id="bSend" aria-label="إرسال"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="overlay" class="hide"><div class="ohead"><button id="ovBack"></button><b id="ovTitle"></b></div><div class="obody" id="ovBody"></div></div>
+<div id="sheet" class="hide"><div class="sh" id="shBody"></div></div>
+<div id="lb" class="hide"><div class="lbtop"><button id="lbClose"></button><button id="lbDl"></button></div><div class="lbstage"><img id="lbimg" alt=""></div></div>
+<div id="toast"></div>
+
+<script src="supabase.js"></script>
+<script src="auth.js"></script>
+<script src="wavo_core.js"></script>
+<script src="wavo_chat.js"></script>
+<script src="wavo_more.js"></script>
+<script src="wavo_call.js"></script>
+</body>
+</html>
