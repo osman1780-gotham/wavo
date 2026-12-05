@@ -23,7 +23,7 @@ self.addEventListener('notificationclick', function(e){
 });
 
 /* offline shell: network-first for pages, cache-first with background refresh for assets */
-var CACHE='wavo-shell-v1';
+var CACHE='wavo-shell-v2';
 self.addEventListener('fetch', function(e){
   var req=e.request;
   if(req.method!=='GET')return;
@@ -37,7 +37,7 @@ self.addEventListener('fetch', function(e){
         return c.match(req,{ignoreSearch:true}).then(function(h){return h||c.match('./index.html')});
       });
     }
-    return c.match(req,{ignoreSearch:true}).then(function(hit){
+    return c.match(req).then(function(hit){
       var net=fetch(req).then(function(r){try{c.put(req,r.clone())}catch(x){}return r}).catch(function(){return hit});
       return hit||net;
     });
